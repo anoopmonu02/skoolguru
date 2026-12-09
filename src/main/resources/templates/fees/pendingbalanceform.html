@@ -125,6 +125,8 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
 
+                <div th:replace="~{components/receipt-prefix-guard :: guard('saveBalanceBtn')}"></div>
+
                 <!-- Search box - same da-search-wrap pattern as Fee Submission Neo -->
                 <div class="da-search-wrap">
                     <i class="bi bi-search"></i>

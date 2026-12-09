@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>UAIC - Data Health</title>
+</head>
+<body>
+<section>
+
+    <style>
+        .aa-card {
+            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs); padding: 20px 22px; margin-bottom: 18px;
+        }
+        .aa-btn-ghost {
+            background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-primary);
+            padding: 5px 12px; border-radius: var(--radius-md); font-size: 12.5px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none;
+        }
+        .aa-btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+        .aa-btn-ghost.active { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+        /* Summary cards (same look as Family Mapping) */
+        .dh-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+        @media (max-width: 768px) { .dh-cards { grid-template-columns: 1fr; } }
+        .dh-card {
+            background: var(--card-bg); border: 1px solid var(--border-color); border-left: 4px solid var(--dh-c, var(--accent));
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); padding: 14px 16px;
+        }
+        .dh-card-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+        .dh-card-value { font-size: 26px; font-weight: 800; color: var(--text-primary); line-height: 1.15; margin-top: 2px; }
+        .dh-card-note { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; min-height: 16px; }
+        .dh-total { --dh-c: var(--accent); }
+        .dh-attn { --dh-c: #d97706; }
+        .dh-ok { --dh-c: #16a34a; }
+        .dh-progress { height: 6px; border-radius: 999px; background: var(--border-color); overflow: hidden; margin-top: 8px; }
+        .dh-progress > span { display: block; height: 100%; background: #16a34a; width: 0; transition: width .4s ease; }
+
+        /* One tile per check */
+        .dh-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+        @media (max-width: 992px) { .dh-checks { grid-template-columns: 1fr; } }
+        .dh-check {
+            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs); padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start;
+        }
+        .dh-check.selected { border-color: var(--accent); box-shadow: var(--shadow-sm); }
+        .dh-ico { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .dh-sev-danger  .dh-ico { background: #fee2e2; color: #b91c1c; }
+        .dh-sev-warning .dh-ico { background: #fef3c7; color: #b45309; }
+        .dh-sev-info    .dh-ico { background: #e0f2fe; color: #0369a1; }
+        .dh-clean .dh-ico { background: #dcfce7 !important; color: #15803d !important; }
+        [data-bs-theme="dark"] .dh-sev-danger  .dh-ico { background: rgba(220,38,38,.22); color: #fca5a5; }
+        [data-bs-theme="dark"] .dh-sev-warning .dh-ico { background: rgba(217,119,6,.22); color: #fcd34d; }
+        [data-bs-theme="dark"] .dh-sev-info    .dh-ico { background: rgba(14,165,233,.2); color: #7dd3fc; }
+        [data-bs-theme="dark"] .dh-clean .dh-ico { background: rgba(22,163,74,.2) !important; color: #86efac !important; }
+        .dh-check-body { flex: 1; min-width: 0; }
+        .dh-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .dh-check-title { font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0; }
+        .dh-check-count { font-size: 22px; font-weight: 800; color: var(--text-primary); line-height: 1; }
+        .dh-check-why { font-size: 12px; color: var(--text-muted); margin: 4px 0 10px; }
+        .dh-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .dh-fix { font-size: 12px; color: var(--text-muted); }
+        .dh-fix a { font-weight: 700; }
+
+        #dhTable, #dhTable th, #dhTable td { font-size: .8rem; }
+        #dhTable th, #dhTable td { white-space: nowrap; }
+        .dh-list-title { font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0 0 10px; }
+    </style>
+
+    <div class="container-fluid px-3">
+        <div class="row mt-2">
+            <div class="col-md-12">
+                <div th:replace="~{components/ui :: page-header-sub('Data Health', 'Student data problems that stop the parent app and the automatic messages from working. Active students of the current session and branch. Read-only: fix each item on its own screen.')}"></div>
+
+                <div id="dhLoading" class="aa-card text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Checking student data&hellip;</div>
+                <div id="dhError" class="alert alert-danger d-none" role="alert"></div>
+
+                <div id="dhCards" class="dh-cards" style="display:none">
+                    <div class="dh-card dh-total"><div class="dh-card-label">Active students</div><div class="dh-card-value" id="dhTotal">0</div><div class="dh-card-note" id="dhScope"></div></div>
+                    <div class="dh-card dh-attn"><div class="dh-card-label">Need attention</div><div class="dh-card-value" id="dhAttn">0</div><div class="dh-card-note">At least one red or amber problem</div></div>
+                    <div class="dh-card dh-ok"><div class="dh-card-label">Ready</div><div class="dh-card-value" id="dhOk">0%</div>
+                        <div class="dh-progress"><span id="dhBar"></span></div><div class="dh-card-note">Students with no red or amber problem</div></div>
+                </div>
+
+                <div id="dhChecks" class="dh-checks"></div>
+
+                <div id="dhData" class="mb-5"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript" th:inline="javascript">
+        const dhContext = /*[[@{/}]]*/ '/';
+        const DH_ICONS = { danger: 'bi-x-octagon-fill', warning: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
+        let dhChecks = [];
+        let dhSelected = null;
+
+        function esc(value) {
+            return $('<div>').text(value == null ? '' : String(value)).html();
+        }
+
+        function dhClearTable() {
+            if ($.fn.DataTable.isDataTable('#dhTable')) {
+                $('#dhTable').DataTable().destroy();
+            }
+            $('#dhData').empty();
+        }
+
+        function dhRenderSummary(d) {
+            const total = d.total || 0, attn = d.needAttention || 0;
+            const pct = total ? Math.round(((total - attn) / total) * 1000) / 10 : 100;
+            $('#dhTotal').text(total);
+            $('#dhAttn').text(attn);
+            $('#dhOk').text(pct + '%');
+            $('#dhBar').css('width', pct + '%');
+            $('#dhScope').text([d.schoolName, d.session].filter(Boolean).join(' · '));
+            $('#dhCards').show();
+        }
+
+        function dhRenderChecks() {
+            let html = '';
+            dhChecks.forEach(function (c) {
+                const clean = c.count === 0;
+                const icon = clean ? 'bi-check-circle-fill' : (DH_ICONS[c.severity] || DH_ICONS.info);
+                html += '<div class="dh-check dh-sev-' + esc(c.severity) + (clean ? ' dh-clean' : '') + (dhSelected === c.key ? ' selected' : '') + '">' +
+                    '<span class="dh-ico"><i class="bi ' + icon + '"></i></span>' +
+                    '<div class="dh-check-body">' +
+                      '<div class="dh-check-head"><h3 class="dh-check-title">' + esc(c.title) + '</h3><span class="dh-check-count">' + c.count + '</span></div>' +
+                      '<div class="dh-check-why">' + esc(c.why) + '</div>' +
+                      '<div class="dh-check-actions">' +
+                        (clean ? '<span class="dh-fix"><i class="bi bi-check2"></i> Nothing to fix</span>'
+                               : '<button type="button" class="aa-btn-ghost dh-show' + (dhSelected === c.key ? ' active' : '') + '" data-key="' + esc(c.key) + '">' +
+                                   '<i class="bi bi-list-ul"></i>Show students</button>' +
+                                 '<span class="dh-fix">Fix in: <a href="' + esc(dhContext + c.fixPath) + '">' + esc(c.fixLabel) + '</a></span>') +
+                      '</div>' +
+                    '</div>' +
+                  '</div>';
+            });
+            $('#dhChecks').html(html);
+        }
+
+        function dhAction(c, r) {
+            if (c.key === 'FAMILY_NOT_MAPPED') {
+                return '<a class="aa-btn-ghost" href="' + esc(dhContext + 'admin/family-mapping') + '"><i class="bi bi-link-45deg"></i>Family Mapping</a>';
+            }
+            if (c.key === 'APP_NOT_USED') {
+                return '<a class="aa-btn-ghost" href="' + esc(dhContext + 'admin/mobile-users?search=' + encodeURIComponent(r.mobile1 || '')) + '"><i class="bi bi-phone"></i>Mobile Users</a>';
+            }
+            if (!r.studentUuid) return '<span class="text-muted">-</span>';
+            return '<a class="aa-btn-ghost" href="' + esc(dhContext + 'student/student/edit/' + encodeURIComponent(r.studentUuid)) + '"><i class="bi bi-pencil-square"></i>Edit student</a>';
+        }
+
+        function dhShow(key) {
+            const c = dhChecks.find(x => x.key === key);
+            if (!c) return;
+            dhSelected = key;
+            dhRenderChecks();
+            dhClearTable();
+            let tbl = '<table class="table table-sm list-table w-100" id="dhTable"><thead><tr>' +
+                '<th>SNo</th><th>Student</th><th>Class</th><th>Medium</th><th>Father</th><th>SR No</th><th>Mobile 1</th><th>Action</th>' +
+                '</tr></thead><tbody>';
+            c.rows.forEach(function (r, i) {
+                tbl += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.studentName) + '</td><td>' + (esc(r.className) || '-') + '</td>' +
+                    '<td>' + (esc(r.medium) || '-') + '</td><td>' + (esc(r.fatherName) || '-') + '</td><td>' + (esc(r.srNo) || '-') + '</td>' +
+                    '<td>' + (esc(r.mobile1) || '-') + '</td><td>' + dhAction(c, r) + '</td></tr>';
+            });
+            tbl += '</tbody></table>';
+
+            $('#dhData').html(
+                '<div class="list-table-card">' +
+                  '<div class="px-3 pt-3"><h3 class="dh-list-title">' + esc(c.title) + ' (' + c.count + ')</h3></div>' +
+                  '<div class="config-list-toolbar list-page-toolbar">' +
+                    '<div class="config-search-wrap"><i class="bi bi-search"></i>' +
+                      '<input type="text" class="form-control form-control-sm" id="dhSearchInput" placeholder="Search name, class, father, mobile…"></div>' +
+                    '<div id="dhExportSlot" class="list-export-slot"></div>' +
+                  '</div>' +
+                  '<div class="table-responsive">' + tbl + '</div>' +
+                  '<div class="list-table-footer">' +
+                    '<div class="list-footer-left">' +
+                      '<label class="list-length-label">Rows per page' +
+                        '<select id="dhPageLength" class="list-length-select">' +
+                          '<option value="10">10</option><option value="25">25</option><option value="50" selected>50</option>' +
+                          '<option value="100">100</option><option value="500">500</option></select></label>' +
+                      '<span id="dhPageInfo" class="list-page-info">Showing 0 of 0 students</span>' +
+                    '</div>' +
+                    '<div class="list-pagination" id="dhPagination"></div>' +
+                  '</div>' +
+                '</div>');
+
+            initListDataTable({
+                tableSelector: '#dhTable',
+                searchInputSelector: '#dhSearchInput',
+                exportSlotSelector: '#dhExportSlot',
+                lengthSelectSelector: '#dhPageLength',
+                pageInfoSelector: '#dhPageInfo',
+                paginationSelector: '#dhPagination',
+                itemLabel: 'students',
+                exportTitle: 'Data Health - ' + c.title,
+                exportColumns: [0, 1, 2, 3, 4, 5, 6],
+                dtOptions: { scrollX: true, autoWidth: false, scrollCollapse: true, sort: false,
+                             columnDefs: [{ orderable: false, targets: [0, 7] }] }
+            });
+            document.getElementById('dhData').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        $(document).on('click', '.dh-show', function () { dhShow($(this).data('key')); });
+
+        (async function dhLoad() {
+            try {
+                const res = await fetch(dhContext + 'admin/data-health/report', { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error(res.status === 403 ? 'You do not have access to this report.' : res.statusText);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                dhChecks = data.checks || [];
+                dhRenderSummary(data);
+                dhRenderChecks();
+            } catch (e) {
+                $('#dhError').text(e.message || 'Unable to build the report right now.').removeClass('d-none');
+            } finally {
+                $('#dhLoading').hide();
+            }
+        })();
+    </script>
+</section>
+</body>
+</html>

@@ -499,6 +499,47 @@ html, body {
 
 .topbar-welcome strong { color: var(--text-primary); font-weight: 600; }
 
+.topbar-welcome i { color: #f59e0b; margin-right: 4px; }
+
+/* Live clock - fixed 40px tall so it sits inside --topbar-height without growing it */
+.topbar-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--body-bg);
+    color: var(--text-primary);
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.topbar-clock > i { color: var(--brand-600); font-size: 16px; }
+[data-bs-theme="dark"] .topbar-clock > i { color: #38bdf8; }
+
+.topbar-clock-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.topbar-clock-time {
+    font-size: 13.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+    min-width: 92px;
+}
+
+.topbar-clock-date {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
 /* Avatar */
 .topbar-avatar-btn {
     display: flex;
@@ -601,6 +642,9 @@ html, body {
     .sidebar-overlay.active { display: block; }
     .topbar-school { font-size: 14px; max-width: 160px; }
     .session-badge, .topbar-welcome { display: none; }
+    .topbar-clock { height: 34px; padding: 0 9px; }
+    .topbar-clock > i, .topbar-clock-date { display: none; }
+    .topbar-clock-time { min-width: 0; }
     .page-content { padding: 16px; }
 }
 
@@ -614,3 +658,74 @@ html.sidebar-preload #sidebar {
 html.sidebar-preload #sidebar.collapsed {
     width: var(--sidebar-collapsed-width);
 }
+
+
+/* ========================================================================
+   Menu Search (Sidebar)
+   ======================================================================== */
+.sidebar-search {
+    position: relative;
+    margin: 10px 12px 2px;
+    flex-shrink: 0;
+}
+.sidebar-search input {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 32px 8px 32px;
+    border-radius: 8px;
+    outline: none;
+    transition: background .18s, border-color .18s, box-shadow .18s;
+}
+.sidebar-search input::placeholder { color: rgba(255,255,255,0.45); }
+.sidebar-search input:focus {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(56,189,248,0.45);
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.12);
+}
+.sidebar-search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255,255,255,0.45);
+    font-size: 13px;
+    pointer-events: none;
+}
+.sidebar-search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.7);
+    border-radius: 999px;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+.sidebar-search-clear:hover { background: rgba(255,255,255,0.14); color: #fff; }
+#sidebar.collapsed .sidebar-search { display: none; }
+
+/* Items hidden by the search filter */
+.sidebar-nav .sidebar-item.sb-hide,
+.sidebar-nav .nav-section-label.sb-hide { display: none !important; }
+
+/* No-results message */
+.sidebar-search-empty {
+    display: none;
+    padding: 18px 16px;
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.5);
+    text-align: center;
+}
+.sidebar-search-empty.show { display: block; }

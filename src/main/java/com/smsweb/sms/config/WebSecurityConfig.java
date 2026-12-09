@@ -54,6 +54,18 @@ public class WebSecurityConfig {
     @Autowired
     private com.smsweb.sms.services.users.WebLoginAttemptService webLoginAttemptService;
 
+    @Autowired
+    private com.smsweb.sms.services.security.ClientIpResolver clientIpResolver;
+
+    @Autowired
+    private com.smsweb.sms.services.security.ApiRateLimitService apiRateLimitService;
+
+    @Autowired
+    private com.smsweb.sms.services.security.LoginThrottleService loginThrottleService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.smsweb.sms.services.security.TurnstileService turnstileService;
+
     // ── Shared beans ──────────────────────────────────────────────────────────
 
     @Bean
@@ -101,6 +113,10 @@ public class WebSecurityConfig {
             .addFilterBefore(
                 new JwtAuthenticationFilter(jwtTokenProvider),
                 UsernamePasswordAuthenticationFilter.class
+            )
+            .addFilterAfter(
+                new com.smsweb.sms.config.mobile.ApiRateLimitFilter(apiRateLimitService, clientIpResolver),
+                JwtAuthenticationFilter.class
             )
             // Maintenance-mode gate — runs BEFORE the JWT filter, so a maintenance
             // block happens before any token is even parsed (applies to logged-out
@@ -153,7 +169,7 @@ public class WebSecurityConfig {
                 // on the very first page load and the first form POST silently fails CSRF.
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 // Blocks POST /login while locked out, before any password check.
-                .addFilterBefore(new LoginRateLimitFilter(webLoginAttemptService),
+                .addFilterBefore(new LoginRateLimitFilter(webLoginAttemptService, clientIpResolver, loginThrottleService, turnstileService),
                                  UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(requests -> requests
                         // Public assets (classpath:/static/images — logos, icons, etc.)
@@ -196,7 +212,8 @@ public class WebSecurityConfig {
                                 "/admin/examinations/**", "/admin/examination/**",
                                 "/admin/examinations-date/**", "/admin/examination-details/**", "/admin/examinations-detail/**",
                                 "/admin/mobile-users/**",
-                                "/admin/family-mapping/**"
+                                "/admin/family-mapping/**",
+                                "/admin/data-health/**"
                         ).hasAnyRole("ADMIN", "SUPERADMIN", "STAFF")
 
                         // Admin-only paths — STAFF excluded intentionally (no school config access)
@@ -264,7 +281,7 @@ public class WebSecurityConfig {
 
     @Bean
     public CustomAuthenticationFailureHandler customAuthenticationFailureHandler() {
-        return new CustomAuthenticationFailureHandler(webLoginAttemptService);
+        return new CustomAuthenticationFailureHandler(webLoginAttemptService, clientIpResolver);
     }
 
 

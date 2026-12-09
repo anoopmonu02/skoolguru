@@ -346,3 +346,138 @@ function formatINR(value) {
         });
     });
 })();
+
+
+/* ============================================================================
+   Sidebar Menu Search
+   Live-filters top-level items and dropdown children by typed text.
+   - If a top-level item's own label matches, show it and all its children.
+   - If any dropdown child matches, show the parent and only the matching
+     children, and auto-expand the dropdown.
+   - Section labels hide when they have no visible items under them until the
+     next section label.
+   - Esc or clear button restores the full menu and collapses what we opened.
+   ========================================================================== */
+(function () {
+    "use strict";
+    document.addEventListener("DOMContentLoaded", function () {
+        const input    = document.getElementById("sidebarSearch");
+        const clearBtn = document.getElementById("sidebarSearchClear");
+        const nav      = document.querySelector(".sidebar-nav");
+        const navWrap  = document.querySelector(".sidebar-nav-wrap");
+        if (!input || !nav) return;
+
+        // "No results" row — appended once to the nav scroll area
+        let emptyRow = null;
+        if (navWrap) {
+            emptyRow = document.createElement("div");
+            emptyRow.className = "sidebar-search-empty";
+            emptyRow.textContent = "No menu items match.";
+            navWrap.appendChild(emptyRow);
+        }
+
+        // Track dropdowns we auto-opened so we can close them on clear
+        const autoOpened = new Set();
+
+        function openCollapse(el) {
+            if (!el || !window.bootstrap) return;
+            const inst = bootstrap.Collapse.getInstance(el) || new bootstrap.Collapse(el, { toggle: false });
+            if (!el.classList.contains("show")) inst.show();
+        }
+        function closeCollapse(el) {
+            if (!el || !window.bootstrap) return;
+            const inst = bootstrap.Collapse.getInstance(el) || new bootstrap.Collapse(el, { toggle: false });
+            if (el.classList.contains("show")) inst.hide();
+        }
+
+        function clearFilter() {
+            nav.querySelectorAll(".sb-hide").forEach(el => el.classList.remove("sb-hide"));
+            autoOpened.forEach(id => closeCollapse(document.getElementById(id)));
+            autoOpened.clear();
+            if (emptyRow) emptyRow.classList.remove("show");
+            if (clearBtn) clearBtn.hidden = true;
+        }
+
+        function applySidebarSearch(q) {
+            q = (q || "").trim().toLowerCase();
+            if (!q) { clearFilter(); return; }
+            if (clearBtn) clearBtn.hidden = false;
+
+            let anyTop = false;
+            const topChildren = Array.from(nav.children);
+
+            topChildren.forEach(li => {
+                if (!li.classList.contains("sidebar-item")) return;
+
+                const topLink = li.querySelector(":scope > .sidebar-link");
+                const topSpan = topLink ? topLink.querySelector("span") : null;
+                const topText = topSpan ? topSpan.textContent.toLowerCase() : "";
+                const dropdown = li.querySelector(":scope > .sidebar-dropdown");
+
+                if (dropdown) {
+                    const parentMatches = topText.includes(q);
+                    let anyChild = false;
+
+                    dropdown.querySelectorAll(":scope > li.sidebar-item").forEach(childLi => {
+                        if (childLi.querySelector("hr")) { childLi.classList.add("sb-hide"); return; }
+                        const childSpan = childLi.querySelector(".sidebar-link span");
+                        const childText = childSpan ? childSpan.textContent.toLowerCase() : "";
+                        const match = parentMatches || childText.includes(q);
+                        childLi.classList.toggle("sb-hide", !match);
+                        if (match) anyChild = true;
+                    });
+
+                    if (parentMatches || anyChild) {
+                        li.classList.remove("sb-hide");
+                        if (dropdown.id) {
+                            if (!dropdown.classList.contains("show")) autoOpened.add(dropdown.id);
+                            openCollapse(dropdown);
+                        }
+                        anyTop = true;
+                    } else {
+                        li.classList.add("sb-hide");
+                    }
+                } else {
+                    const match = topText.includes(q);
+                    li.classList.toggle("sb-hide", !match);
+                    if (match) anyTop = true;
+                }
+            });
+
+            // Hide section labels whose range has no visible items
+            topChildren.forEach((el, idx) => {
+                if (!el.classList.contains("nav-section-label")) return;
+                let visible = false;
+                for (let i = idx + 1; i < topChildren.length; i++) {
+                    const n = topChildren[i];
+                    if (n.classList.contains("nav-section-label")) break;
+                    if (n.classList.contains("sidebar-item") && !n.classList.contains("sb-hide")) { visible = true; break; }
+                }
+                el.classList.toggle("sb-hide", !visible);
+            });
+
+            if (emptyRow) emptyRow.classList.toggle("show", !anyTop);
+        }
+
+        input.addEventListener("input", () => applySidebarSearch(input.value));
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") { input.value = ""; clearFilter(); input.blur(); }
+        });
+        if (clearBtn) {
+            clearBtn.addEventListener("click", () => {
+                input.value = "";
+                clearFilter();
+                input.focus();
+            });
+        }
+
+        // Ctrl/Cmd+K focuses the menu search
+        document.addEventListener("keydown", (e) => {
+            if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+                e.preventDefault();
+                input.focus();
+                input.select();
+            }
+        });
+    });
+})();

@@ -1,100 +1,56 @@
 package com.smsweb.sms.services.users;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.smsweb.sms.services.security.LoginThrottleService;
+import com.smsweb.sms.services.security.LoginThrottleService.Channel;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * Throttles failed WEB (form) logins. The mobile API has had this since
- * feature #10 (see services/mobile/LoginAttemptService) but the staff login
- * form had no throttling at all: a staff password could be guessed with
- * unlimited attempts, at full speed, leaving no trace beyond a log line.
+ * Web sign-in throttling (POST /login), used by LoginRateLimitFilter, CustomAuthenticationFailureHandler and
+ * CustomAuthenticationSuccessHandler. Public methods are unchanged; since Stage 2 (2026-11-28) the counting is done
+ * by {@link LoginThrottleService} (channel WEB):
  *
- * That matters more here than on mobile — a staff account reaches the whole
- * school's data and the fee ledger, and in practice school passwords are weak
- * and shared.
+ *   - per username (lower-cased, known or not): 5 different wrong passwords lock sign-in for 15 min, then 30, then 60
+ *     (2 tries after each unlock, forgotten after 24 h). Typing the same wrong password again does not count.
+ *     Enforced in every mode except "off", as before this change.
+ *   - per IP: 30 wrong attempts, or wrong attempts on 20 different usernames (password spraying), in 15 min lock
+ *     that address. Follows app.security.throttle.mode (log first). The old hard rule "20 failures lock the whole
+ *     IP" is gone: one school shares one address.
  *
- * Two independent counters:
- *   • per USERNAME — stops one account being hammered.
- *   • per IP       — stops "spraying": one common password tried against many
- *                    usernames, which never trips a per-username counter.
- *
- * In-memory, deliberately, matching the mobile service: a restart clears
- * lockouts, which is acceptable because the threat is an external guessing
- * script, and it avoids a schema migration. If you ever run more than one
- * instance, this state stops being shared and should move to a common store.
+ * The IP comes from ClientIpResolver (proxy headers trusted only from app.security.trusted-proxies).
+ * Admin password resets and the e-mail reset call LoginThrottleService.clear(WEB, username) to unlock at once.
+ * In memory: a restart clears every count; one server only.
  */
 @Component
 public class WebLoginAttemptService {
 
-    private static final Logger log = LoggerFactory.getLogger(WebLoginAttemptService.class);
+    private final LoginThrottleService throttle;
 
-    private static final int      MAX_PER_USER = 5;
-    private static final int      MAX_PER_IP   = 20;   // higher: an office may share one NAT address
-    private static final Duration WINDOW       = Duration.ofMinutes(15);
-    private static final Duration LOCKOUT      = Duration.ofMinutes(15);
-
-    private record Attempts(int count, Instant windowStart, Instant lockedUntil) {}
-
-    private final Map<String, Attempts> byUser = new ConcurrentHashMap<>();
-    private final Map<String, Attempts> byIp   = new ConcurrentHashMap<>();
-
-    private static String key(String s) {
-        return s == null ? "" : s.trim().toLowerCase();
+    public WebLoginAttemptService(LoginThrottleService throttle) {
+        this.throttle = throttle;
     }
 
-    private boolean locked(Map<String, Attempts> m, String k) {
-        Attempts a = m.get(k);
-        return a != null && a.lockedUntil() != null && Instant.now().isBefore(a.lockedUntil());
-    }
-
-    private void record(Map<String, Attempts> m, String k, int max, String label) {
-        Instant now = Instant.now();
-        m.compute(k, (ignored, existing) -> {
-            if (existing == null || now.isAfter(existing.windowStart().plus(WINDOW))) {
-                return new Attempts(1, now, null);
-            }
-            int next = existing.count() + 1;
-            if (next >= max) {
-                log.warn("Web login lockout triggered for {} '{}' after {} failed attempts", label, k, next);
-                return new Attempts(next, existing.windowStart(), now.plus(LOCKOUT));
-            }
-            return new Attempts(next, existing.windowStart(), existing.lockedUntil());
-        });
-    }
-
-    /** True if either the username or the caller's IP is currently locked out. */
+    /** True if the username or the caller's IP is currently locked out (IP rule only in enforce mode). */
     public boolean isBlocked(String username, String ip) {
-        return locked(byUser, key(username)) || locked(byIp, key(ip));
+        return throttle.shouldBlock(Channel.WEB, username, ip);
     }
 
     /** Minutes left on the longest applicable lockout (rounded up), 0 if none. */
     public long remainingMinutes(String username, String ip) {
-        long a = remaining(byUser, key(username));
-        long b = remaining(byIp,   key(ip));
-        return Math.max(a, b);
+        return throttle.remainingMinutes(Channel.WEB, username, ip);
     }
 
-    private long remaining(Map<String, Attempts> m, String k) {
-        Attempts a = m.get(k);
-        if (a == null || a.lockedUntil() == null) return 0;
-        Duration d = Duration.between(Instant.now(), a.lockedUntil());
-        return d.isNegative() ? 0 : d.toMinutes() + 1;
-    }
-
-    /** Record a failed attempt against both the username and the IP. */
+    /** Records a failed attempt. Without the typed password every failure counts (no repeated-password rule). */
     public void recordFailure(String username, String ip) {
-        record(byUser, key(username), MAX_PER_USER, "user");
-        record(byIp,   key(ip),       MAX_PER_IP,   "ip");
+        recordFailure(username, null, ip);
+    }
+
+    /** Records a failed attempt; the same wrong password typed again is not counted twice. */
+    public void recordFailure(String username, String typedPassword, String ip) {
+        throttle.recordFailure(Channel.WEB, username, typedPassword, ip);
     }
 
     /** Successful login clears that username's counter (the IP counter decays on its own). */
     public void recordSuccess(String username) {
-        byUser.remove(key(username));
+        throttle.recordSuccess(Channel.WEB, username);
     }
 }

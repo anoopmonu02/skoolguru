@@ -491,6 +491,10 @@ public class RoleInitializer {
                     "ADMIN_FAMILY_MAPPING",
                     "Link Active students to their parent-app family account (View: open the list; Edit: Map / Re-map / Map all)");
 
+            seed(screenRepo, "Admin", "Data Health",
+                    "ADMIN_DATA_HEALTH",
+                    "Read-only list of student data problems that stop the parent app and automations (missing or shared Mobile 1, unmapped families, missing Aadhaar/PEN/Apaar)");
+
             // ════════════════════════════════════════════════════════════════
             // MODULE: MESSAGE / COMMUNICATION
             // ════════════════════════════════════════════════════════════════

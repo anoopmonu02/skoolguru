@@ -125,6 +125,13 @@
             </div>
         </a>
 
+        <!-- Menu Search -->
+        <div class="sidebar-search">
+            <i class="bi bi-search sidebar-search-icon"></i>
+            <input type="text" id="sidebarSearch" placeholder="Search menu..." autocomplete="off" aria-label="Search menu">
+            <button type="button" class="sidebar-search-clear" id="sidebarSearchClear" aria-label="Clear" hidden>&times;</button>
+        </div>
+
         <!-- Scrollable Nav -->
         <div class="sidebar-nav-wrap">
             <ul class="sidebar-nav">
@@ -207,6 +214,7 @@
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_EXAM:VIEW" th:href="@{'/admin/examinations'}"><i class="bi bi-dot"></i><span>Examination</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_EXAM_DATE:VIEW" th:href="@{'/admin/examinations-date'}"><i class="bi bi-dot"></i><span>Examination Date</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_FAMILY_MAPPING:VIEW" th:href="@{/admin/family-mapping}"><i class="bi bi-dot"></i><span>Family Mapping</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_DATA_HEALTH:VIEW" th:href="@{/admin/data-health}"><i class="bi bi-dot"></i><span>Data Health</span></a></li>
                         <li class="sidebar-item"><hr class="sidebar-divider"></li>
                         <li sec:authorize="hasRole('ROLE_SUPERADMIN')" class="sidebar-item">
                             <a class="sidebar-link" th:href="@{/admin/family-migration}">
@@ -246,7 +254,19 @@
                             </a>
                         </li>
                         -->
-                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" class="sidebar-item">
+                                                <li sec:authorize="hasRole('ROLE_SUPERADMIN')" class="sidebar-item">
+                            <a class="sidebar-link" th:href="@{/admin/psrn-update}">
+                                <i class="bi bi-upc-scan text-info"></i>
+                                <span>PEN/Apaar Update</span>
+                            </a>
+                        </li>
+                        <li sec:authorize="hasRole('ROLE_SUPERADMIN')" class="sidebar-item">
+                            <a class="sidebar-link" th:href="@{/admin/pen-apaar-update}">
+                                <i class="bi bi-upc-scan text-secondary"></i>
+                                <span>PEN No &rarr; Apaar Update</span>
+                            </a>
+                        </li>
+<li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" class="sidebar-item">
                             <a class="sidebar-link" th:href="@{/admin/app-config}">
                                 <i class="bi bi-toggles text-danger"></i>
                                 <span>App Config</span>
@@ -282,7 +302,7 @@
                         <li class="sidebar-item"><hr class="sidebar-divider"></li>
                         <!--<li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER')" class="sidebar-item"><a class="sidebar-link" sms:access="STUDENT_ASSIGN_SR:VIEW" th:href="@{'/student/assign-sr'}"><i class="bi bi-dot"></i><span>Assign SR</span></a></li>-->
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER')" class="sidebar-item"><a class="sidebar-link" sms:access="STUDENT_MIGRATE:VIEW" th:href="@{'/student/migrate-student'}"><i class="bi bi-dot"></i><span>Migrate Student</span></a></li>
-                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" class="sidebar-item"><a class="sidebar-link" sms:access="STUDENT_MIDSESSION_MIGRATE:VIEW" th:href="@{'/student/mid-session-migration'}"><i class="bi bi-dot"></i><span>Mid Session Migration</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" th:if="${@branchInfoService.isMultiBranch()}" class="sidebar-item"><a class="sidebar-link" sms:access="STUDENT_MIDSESSION_MIGRATE:VIEW" th:href="@{'/student/mid-session-migration'}"><i class="bi bi-dot"></i><span>Mid Session Migration</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER')" class="sidebar-item"><a class="sidebar-link" sms:access="STUDENT_EDIT_GRADE:VIEW" th:href="@{'/student/edit-grade-section'}"><i class="bi bi-dot"></i><span>Edit Grade/Section</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER')" class="sidebar-item"><a class="sidebar-link" sms:access="STUDENT_INACTIVE_LIST:VIEW" th:href="@{'/student/stu-deleted-list'}"><i class="bi bi-dot"></i><span>Remove Student</span></a></li>
                         <li sec:authorize="hasRole('ROLE_SUPERADMIN')" class="sidebar-item">
@@ -484,39 +504,48 @@
 
                 <div class="topbar-divider"></div>
 
-                <!-- Welcome -->
+                <!-- Greeting (time of day, set by the script just below so it never flashes) -->
                 <span class="topbar-welcome">
-                    <i class="bi bi-person-fill me-1"></i>
-                    Welcome, <strong th:text="${#authentication.name != null ? #authentication.name : 'Guest'}">User</strong>
+                    <i class="bi bi-sun" id="topbarGreetIcon" aria-hidden="true"></i>
+                    <span id="topbarGreeting">Hello</span>,
+                    <strong th:text="${session.displayName != null ? session.displayName : (#authentication.name != null ? #authentication.name : 'Guest')}">User</strong>
                 </span>
 
-                <!-- Avatar + Dropdown -->
-                <div class="dropdown topbar-dropdown">
-                    <a href="#" data-bs-toggle="dropdown" aria-expanded="false" class="topbar-avatar-btn">
-                        <img th:src="@{/image/profile.jpg}" alt="User" class="topbar-avatar">
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><h6 class="dropdown-header text-muted">My Account</h6></li>
-                        <li>
-                            <a class="dropdown-item" href="#">
-                                <i class="bi bi-person-circle me-2 text-primary"></i>Profile
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" th:href="@{/auth/change-password}">
-                                <i class="bi bi-key me-2 text-warning"></i>Change Password
-                            </a>
-                        </li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li>
-                            <form th:action="@{/logout}" method="post" class="logout-form">
-                                <button type="submit" class="logout-btn dropdown-item text-danger">
-                                    <i class="bi bi-box-arrow-right me-2"></i>Logout
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
+                <!-- Live clock (replaces the avatar menu; Change Password and Logout are in the sidebar) -->
+                <div class="topbar-clock" id="topbarClock" role="timer" aria-live="off" title="Current date and time">
+                    <i class="bi bi-clock" aria-hidden="true"></i>
+                    <div class="topbar-clock-text">
+                        <span class="topbar-clock-time" id="topbarClockTime">--:--:--</span>
+                        <span class="topbar-clock-date" id="topbarClockDate">&nbsp;</span>
+                    </div>
                 </div>
+                <script th:inline="none">
+                    (function () {
+                        var greet = document.getElementById('topbarGreeting');
+                        var icon  = document.getElementById('topbarGreetIcon');
+                        var tEl   = document.getElementById('topbarClockTime');
+                        var dEl   = document.getElementById('topbarClockDate');
+                        var tFmt  = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+                        var dFmt  = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+                        var lastHour = -1;
+                        function tick() {
+                            var now = new Date();
+                            tEl.textContent = tFmt.format(now).toUpperCase();
+                            var h = now.getHours();
+                            if (h !== lastHour) {
+                                lastHour = h;
+                                dEl.textContent = dFmt.format(now).replace(',', '');
+                                var g = h < 12 ? ['Good morning', 'bi bi-sunrise']
+                                      : h < 17 ? ['Good afternoon', 'bi bi-sun']
+                                      : ['Good evening', 'bi bi-moon'];
+                                greet.textContent = g[0];
+                                icon.className = g[1];
+                            }
+                            setTimeout(tick, 1000 - (now.getMilliseconds()));
+                        }
+                        tick();
+                    })();
+                </script>
             </div>
         </nav>
 

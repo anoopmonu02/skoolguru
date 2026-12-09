@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Fee Reminders tab of App Config (fee dues reminder autopilot, per school). Included by admin/appConfig.html. -->
+<div th:fragment="pane" id="pane-dues" class="config-pane d-none"
+     th:data-url="@{/admin/app-config/dues}"
+     th:data-save-url="@{/admin/app-config/dues/save}"
+     th:data-preview-url="@{/admin/app-config/dues/preview}"
+     th:data-send-url="@{/admin/app-config/dues/send-now}">
+  <style>
+    #pane-dues .du-days { display:flex; flex-wrap:wrap; gap:.3rem; }
+    #pane-dues .du-day { font-size:.75rem; padding:.1rem .45rem; border-radius:999px; background:var(--accent-light); color:var(--accent); white-space:nowrap; }
+    #pane-dues .du-day.today { background:#16a34a; color:#fff; }
+    #pane-dues .du-ph code { cursor:pointer; }
+    #pane-dues .du-stat { font-size:1.5rem; font-weight:800; line-height:1.1; }
+    #pane-dues .du-stat-label { font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+    #pane-dues textarea { font-size:.9rem; }
+    #pane-dues table th, #pane-dues table td { font-size:.85rem; }
+  </style>
+
+  <div class="alert alert-primary small" id="duStrip">
+    Parents get a push message in the parent app, with the amount worked out exactly as on the Fee Reminder screen
+    (fees up to the reminded month, previous balance, late fine, discount). Parents without the app get nothing;
+    see Admin &gt; Data Health for missing or unlinked mobile numbers. Off until you switch it on.
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card config-card">
+        <div class="card-header py-3"><i class="bi bi-alarm me-2"></i>Schedule</div>
+        <div class="card-body">
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="duOn">
+            <label class="form-check-label ms-2 fw-semibold" for="duOn">Send fee reminders automatically</label>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="duTime">Send at</label>
+              <input type="time" class="form-control" id="duTime">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="duMin">Only when dues are at least (Rs)</label>
+              <input type="number" min="0" step="1" class="form-control" id="duMin">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="duBefore">Days before the due date</label>
+              <input type="number" min="0" max="15" class="form-control" id="duBefore">
+              <div class="form-text">0 = no reminder before the due date.</div>
+            </div>
+            <div class="col-md-6 d-flex align-items-center">
+              <div class="form-check form-switch mt-md-4">
+                <input class="form-check-input" type="checkbox" id="duOnDue">
+                <label class="form-check-label ms-2 fw-semibold" for="duOnDue">On the due date</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="duRepeat">Then every (days) while unpaid</label>
+              <input type="number" min="0" max="31" class="form-control" id="duRepeat">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="duMax">At most (times after the due date)</label>
+              <input type="number" min="0" max="10" class="form-control" id="duMax">
+            </div>
+          </div>
+          <hr>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="duThanks">
+            <label class="form-check-label ms-2 fw-semibold" for="duThanks">Thank-you message when all dues are cleared</label>
+          </div>
+          <div class="form-text mb-3">Sent once to a family that got a reminder and has since paid everything up to that month.</div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="duSummary">
+            <label class="form-check-label ms-2 fw-semibold" for="duSummary">Daily summary email to the admin</label>
+          </div>
+          <label class="form-label fw-semibold" for="duSummaryTo">Send the summary to <span class="text-muted fw-normal">(up to 5 emails, comma separated)</span></label>
+          <input type="text" class="form-control" id="duSummaryTo" maxlength="255" autocomplete="off">
+          <div class="form-text" id="duAccountNote"></div>
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <span class="badge text-bg-light border" id="duLast">Last sent: -</span>
+            <button type="button" class="btn btn-primary" id="duSaveBtn"><i class="bi bi-check-lg me-1"></i>Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card config-card">
+        <div class="card-header py-3"><i class="bi bi-translate me-2"></i>Messages</div>
+        <div class="card-body">
+          <label class="form-label fw-semibold" for="duLang">Language</label>
+          <select class="form-select mb-2" id="duLang">
+            <option value="EN">English for every student</option>
+            <option value="HI">Hindi for every student</option>
+            <option value="MEDIUM">By the student's medium (Hindi medium in Hindi, others in English)</option>
+          </select>
+          <div class="form-text mb-3 du-ph">Placeholders (click to copy): <span id="duPlaceholders"></span></div>
+          <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link active" type="button" data-du-lang="EN">English</button></li>
+            <li class="nav-item"><button class="nav-link" type="button" data-du-lang="HI">हिन्दी</button></li>
+          </ul>
+          <div data-du-pane="EN">
+            <label class="form-label fw-semibold" for="du_t_REMINDER_EN">Reminder title</label>
+            <input type="text" class="form-control mb-2" id="du_t_REMINDER_EN" maxlength="100">
+            <label class="form-label fw-semibold" for="du_b_REMINDER_EN">Reminder text</label>
+            <textarea class="form-control mb-3" rows="3" id="du_b_REMINDER_EN" maxlength="500"></textarea>
+            <label class="form-label fw-semibold" for="du_t_THANKS_EN">Thank-you title</label>
+            <input type="text" class="form-control mb-2" id="du_t_THANKS_EN" maxlength="100">
+            <label class="form-label fw-semibold" for="du_b_THANKS_EN">Thank-you text</label>
+            <textarea class="form-control" rows="2" id="du_b_THANKS_EN" maxlength="500"></textarea>
+          </div>
+          <div data-du-pane="HI" class="d-none">
+            <label class="form-label fw-semibold" for="du_t_REMINDER_HI">Reminder title</label>
+            <input type="text" class="form-control mb-2" id="du_t_REMINDER_HI" maxlength="100" lang="hi">
+            <label class="form-label fw-semibold" for="du_b_REMINDER_HI">Reminder text</label>
+            <textarea class="form-control mb-3" rows="3" id="du_b_REMINDER_HI" maxlength="500" lang="hi"></textarea>
+            <label class="form-label fw-semibold" for="du_t_THANKS_HI">Thank-you title</label>
+            <input type="text" class="form-control mb-2" id="du_t_THANKS_HI" maxlength="100" lang="hi">
+            <label class="form-label fw-semibold" for="du_b_THANKS_HI">Thank-you text</label>
+            <textarea class="form-control" rows="2" id="du_b_THANKS_HI" maxlength="500" lang="hi"></textarea>
+          </div>
+          <div class="form-text mt-2">Saved together with the schedule (Save button on the left).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="card config-card">
+        <div class="card-header py-3"><i class="bi bi-calendar-check me-2"></i>Due dates of this session and reminder days</div>
+        <div class="card-body">
+          <div id="duMonthsEmpty" class="text-muted small d-none">No due dates are set for this session. Add them in Admin &gt; Fee Date first.</div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" id="duMonths">
+              <thead><tr><th>Month</th><th>Due date</th><th>Reminder days (with the saved settings)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="card config-card">
+        <div class="card-header py-3"><i class="bi bi-eye me-2"></i>Preview and send</div>
+        <div class="card-body">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label fw-semibold" for="duPrevDate">For the date</label>
+              <input type="date" class="form-control" id="duPrevDate">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="duPrevMonth">Or remind for the month <span class="text-muted fw-normal">(optional)</span></label>
+              <select class="form-select" id="duPrevMonth"><option value="">As scheduled for that date</option></select>
+            </div>
+            <div class="col-md-5 d-flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-outline-primary" id="duPreviewBtn"><i class="bi bi-eye me-1"></i>Preview (sends nothing)</button>
+              <button type="button" class="btn btn-warning" id="duSendBtn"><i class="bi bi-send me-1"></i>Send now</button>
+            </div>
+          </div>
+          <div id="duResult" class="mt-3 d-none">
+            <div class="alert small mb-3" id="duResultMsg"></div>
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-md-3"><div class="du-stat-label">Students</div><div class="du-stat" id="duRStudents">0</div></div>
+              <div class="col-6 col-md-3"><div class="du-stat-label">With the app</div><div class="du-stat" id="duRApp">0</div></div>
+              <div class="col-6 col-md-3"><div class="du-stat-label">Total dues</div><div class="du-stat" id="duRTotal">0</div></div>
+              <div class="col-6 col-md-3"><div class="du-stat-label">Thank-you</div><div class="du-stat" id="duRThanks">0</div></div>
+            </div>
+            <div class="table-responsive" style="max-height:360px;overflow:auto">
+              <table class="table table-sm mb-0" id="duRows">
+                <thead><tr><th>#</th><th>Student</th><th>Class</th><th class="text-end">Dues (Rs)</th><th>Parent app</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="text/javascript" th:inline="none">
+  document.addEventListener('DOMContentLoaded', function () {
+    var pane = document.getElementById('pane-dues');
+    if (!pane) { return; }
+    var d0 = pane.dataset;
+    var loaded = false;
+    var KEYS = ['REMINDER_EN', 'REMINDER_HI', 'THANKS_EN', 'THANKS_HI'];
+    function el(id) { return document.getElementById(id); }
+    function esc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+    function err(xhr, fallback) { return (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : fallback; }
+    function inr(n) { try { return Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); } catch (e) { return String(n); } }
+    function today() { var t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); return t.toISOString().slice(0, 10); }
+
+    function load() {
+      if (loaded) { return; }
+      $.ajax({
+        type: 'GET', url: d0.url,
+        success: function (d) {
+          loaded = true;
+          el('duOn').checked = !!d.on;
+          el('duTime').value = d.time || '10:00';
+          el('duMin').value = d.minAmount;
+          el('duBefore').value = d.daysBefore;
+          el('duOnDue').checked = !!d.onDueDate;
+          el('duRepeat').value = d.repeatEveryDays;
+          el('duMax').value = d.maxAfter;
+          el('duThanks').checked = !!d.thanksOn;
+          el('duSummary').checked = !!d.summaryOn;
+          el('duSummaryTo').value = d.summaryTo || '';
+          el('duLang').value = d.language || 'EN';
+          el('duLast').textContent = 'Last sent: ' + (d.lastSent || 'never');
+          el('duAccountNote').textContent = d.accountReady ? '' : 'The email account is not set up (Email Account tab), so the summary email cannot be sent yet. Pushes work without it.';
+          KEYS.forEach(function (k) {
+            var t = (d.texts || {})[k.replace('_', '|')] || ['', ''];
+            el('du_t_' + k).value = t[0];
+            el('du_b_' + k).value = t[1];
+          });
+          el('duPlaceholders').innerHTML = (d.placeholders || []).map(function (p) { return '<code>' + esc(p) + '</code>'; }).join(' ');
+          renderMonths(d.dueMonths || []);
+        },
+        error: function (xhr) { toastr.error(err(xhr, 'Could not load the fee reminder settings.'), 'Error'); }
+      });
+    }
+
+    function renderMonths(months) {
+      var t = today();
+      var body = '';
+      var opts = '<option value="">As scheduled for that date</option>';
+      months.forEach(function (m) {
+        var days = (m.reminderDays || []).map(function (x) { return '<span class="du-day' + (x === t ? ' today' : '') + '">' + esc(x) + '</span>'; }).join('');
+        body += '<tr><td>' + esc(m.month) + '</td><td>' + esc(m.dueDate) + '</td><td><div class="du-days">' + (days || '<span class="text-muted">none</span>') + '</div></td></tr>';
+        opts += '<option value="' + esc(m.monthId) + '">' + esc(m.month) + ' (due ' + esc(m.dueDate) + ')</option>';
+      });
+      $('#duMonths tbody').html(body);
+      el('duMonthsEmpty').classList.toggle('d-none', months.length > 0);
+      el('duPrevMonth').innerHTML = opts;
+    }
+
+    function formData() {
+      var data = {
+        on: el('duOn').checked, time: el('duTime').value, minAmount: el('duMin').value, daysBefore: el('duBefore').value,
+        onDueDate: el('duOnDue').checked, repeatEveryDays: el('duRepeat').value, maxAfter: el('duMax').value,
+        language: el('duLang').value, thanksOn: el('duThanks').checked, summaryOn: el('duSummary').checked,
+        summaryTo: el('duSummaryTo').value
+      };
+      KEYS.forEach(function (k) { data['title_' + k] = el('du_t_' + k).value; data['body_' + k] = el('du_b_' + k).value; });
+      return data;
+    }
+
+    function showResult(d, sent) {
+      el('duResult').classList.remove('d-none');
+      var msg = el('duResultMsg');
+      var problems = (d.problems || []);
+      var head;
+      if (d.month) {
+        var why = { BEFORE: 'before the due date', ON_DUE_DATE: 'on the due date', AFTER: 'after the due date (repeat ' + d.repeatNo + ')', MANUAL: 'chosen month' }[d.kind] || '';
+        head = (sent ? 'Sent' : 'Would send') + ' reminders for fees up to ' + d.month + ' (due ' + d.dueDate + ', ' + why + ').';
+        if (d.skippedAlreadyReminded) { head += ' ' + d.skippedAlreadyReminded + ' student(s) skipped: already reminded today or the limit for this month is reached.'; }
+      } else {
+        head = d.message || 'No reminder is scheduled for that date.';
+      }
+      msg.className = 'alert small mb-3 ' + (problems.length ? 'alert-warning' : (sent ? 'alert-success' : 'alert-primary'));
+      msg.innerHTML = esc(head) + (problems.length ? '<br>' + problems.map(esc).join('<br>') : '');
+      el('duRStudents').textContent = d.reminded || 0;
+      el('duRApp').textContent = d.withApp || 0;
+      el('duRTotal').textContent = 'Rs ' + inr(d.totalDue);
+      el('duRThanks').textContent = d.thanked || 0;
+      var rows = '';
+      (d.rows || []).forEach(function (r, i) {
+        rows += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.student) + '</td><td>' + esc(r.className) + '</td><td class="text-end">' + inr(r.amount) + '</td>' +
+                '<td>' + (r.hasApp ? '<span class="text-success"><i class="bi bi-phone"></i> Yes</span>' : '<span class="text-muted">No</span>') + '</td></tr>';
+      });
+      $('#duRows tbody').html(rows || '<tr><td colspan="5" class="text-muted">Nobody to remind.</td></tr>');
+    }
+
+    function call(url, data, btn, sent) {
+      btn.disabled = true;
+      $.ajax({
+        type: 'POST', url: url, data: data,
+        success: function (d) { showResult(d, sent); if (sent) { toastr.success(d.message || 'Sent.', 'Sent'); loaded = false; load(); } },
+        error: function (xhr) { toastr.error(err(xhr, 'Something went wrong - please try again.'), 'Error'); },
+        complete: function () { btn.disabled = false; }
+      });
+    }
+
+    el('duSaveBtn').addEventListener('click', function () {
+      var btn = this; btn.disabled = true;
+      $.ajax({
+        type: 'POST', url: d0.saveUrl, data: formData(),
+        success: function (d) { toastr.success(d.message || 'Saved.', 'Saved'); loaded = false; load(); },
+        error: function (xhr) { toastr.error(err(xhr, 'Could not save - please try again.'), 'Error'); },
+        complete: function () { btn.disabled = false; }
+      });
+    });
+    el('duPreviewBtn').addEventListener('click', function () {
+      call(d0.previewUrl, { date: el('duPrevDate').value, monthId: el('duPrevMonth').value }, this, false);
+    });
+    el('duSendBtn').addEventListener('click', function () {
+      var btn = this;
+      var monthId = el('duPrevMonth').value;
+      SG.confirm({
+        title: 'Send fee reminders now?', tone: 'warning', confirmText: 'Send now',
+        message: monthId ? 'Parents with dues for fees up to the chosen month get a push now.'
+                         : 'Parents with dues get today\'s scheduled reminder now. Nobody gets the same reminder twice in one day.'
+      }).then(function (ok) { if (ok) { call(d0.sendUrl, { monthId: monthId }, btn, true); } });
+    });
+    document.querySelectorAll('#pane-dues [data-du-lang]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#pane-dues [data-du-lang]').forEach(function (x) { x.classList.toggle('active', x === b); });
+        document.querySelectorAll('#pane-dues [data-du-pane]').forEach(function (p) { p.classList.toggle('d-none', p.dataset.duPane !== b.dataset.duLang); });
+      });
+    });
+    el('duPlaceholders').addEventListener('click', function (e) {
+      if (e.target.tagName === 'CODE' && navigator.clipboard) { navigator.clipboard.writeText(e.target.textContent); toastr.info(e.target.textContent + ' copied', 'Copied'); }
+    });
+    el('duPrevDate').value = today();
+    var tabBtn = document.getElementById('tab-dues-btn');
+    if (tabBtn) { tabBtn.addEventListener('click', load); }
+    if (location.hash === '#dues') { load(); }
+  });
+  </script>
+</div>
+</body>
+</html>

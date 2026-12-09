@@ -4,7 +4,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.web.filter.ForwardedHeaderFilter;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -52,8 +51,10 @@ public class MvcConfig implements WebMvcConfigurer {
      */
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
-    public ForwardedHeaderFilter forwardedHeaderFilter() {
-        return new ForwardedHeaderFilter();
+    public TrustedForwardedHeaderFilter forwardedHeaderFilter(com.smsweb.sms.services.security.ClientIpResolver clientIpResolver) {
+        // Stage 2 (gap 1): the headers are applied only for requests from app.security.trusted-proxies;
+        // from anyone else they are removed. Same behaviour as before behind the usual local proxy.
+        return new TrustedForwardedHeaderFilter(clientIpResolver);
     }
 
     /**

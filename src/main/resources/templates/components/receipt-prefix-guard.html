@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<!--
+  Receipt prefix guard - shown on fee forms when this branch has no receipt prefix
+  (App Config > General). Renders a notice and keeps the form's submit button disabled.
+
+  Usage (inside the page's <section>):
+      <div th:replace="~{components/receipt-prefix-guard :: guard('feeSubmitBtn')}"></div>
+
+  Renders nothing when ${receiptPrefixConfigured} is true. The server refuses the save
+  anyway (FeeSubmissionService.save / PendingBalanceService.savePendingBalance); this is
+  the up-front, friendlier half of the same rule.
+-->
+<body>
+<th:block th:fragment="guard(buttonId)">
+  <th:block th:if="${receiptPrefixConfigured != null and !receiptPrefixConfigured}">
+    <style>
+      .rpg-notice { display:flex; align-items:flex-start; gap:14px; padding:14px 16px; margin:0 0 16px;
+                    border:1px solid #fcd34d; border-left:4px solid #f59e0b; border-radius:var(--radius-md, 10px);
+                    background:#fffbeb; color:#78350f; }
+      [data-bs-theme="dark"] .rpg-notice { background:rgba(245,158,11,.10); border-color:rgba(245,158,11,.45); color:#fcd34d; }
+      .rpg-icon { width:36px; height:36px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+                  background:#fef3c7; color:#b45309; font-size:18px; }
+      [data-bs-theme="dark"] .rpg-icon { background:rgba(245,158,11,.18); color:#fbbf24; }
+      .rpg-title { font-weight:700; font-size:14px; margin-bottom:2px; }
+      .rpg-text  { font-size:13px; opacity:.9; }
+      .rpg-action { margin-left:auto; align-self:center; white-space:nowrap; }
+      .rpg-locked { cursor:not-allowed !important; }
+      @media (max-width: 576px) { .rpg-notice { flex-wrap:wrap; } .rpg-action { margin-left:50px; } }
+    </style>
+    <div class="rpg-notice" role="alert" id="receiptPrefixNotice">
+      <div class="rpg-icon"><i class="bi bi-receipt-cutoff"></i></div>
+      <div>
+        <div class="rpg-title">Receipt numbering isn't set up for this branch</div>
+        <div class="rpg-text">Fees can't be submitted until a receipt prefix is set, because every receipt needs a number.
+          <span sec:authorize="!hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')">Please ask your administrator to set it.</span>
+        </div>
+      </div>
+      <a sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" class="btn btn-sm btn-warning rpg-action"
+         th:href="@{/admin/app-config}"><i class="bi bi-gear me-1"></i>Set receipt prefix</a>
+    </div>
+    <script th:inline="javascript">
+      (function () {
+        var id = /*[[${buttonId}]]*/ 'feeSubmitBtn';
+        function lock(btn) {
+          if (!btn.disabled) btn.disabled = true;
+          btn.classList.add('rpg-locked');
+          btn.title = 'Set the receipt prefix in App Config > General first';
+        }
+        function init() {
+          var btn = document.getElementById(id);
+          if (!btn) return;
+          lock(btn);
+          // The form's own scripts enable/disable this button as the user types; keep it locked.
+          new MutationObserver(function () { lock(btn); }).observe(btn, { attributes: true, attributeFilter: ['disabled'] });
+          var form = btn.form || btn.closest('form');
+          if (form) form.addEventListener('submit', function (e) { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+      })();
+    </script>
+  </th:block>
+</th:block>
+</body>
+</html>

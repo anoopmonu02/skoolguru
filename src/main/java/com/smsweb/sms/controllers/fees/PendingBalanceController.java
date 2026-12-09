@@ -5,7 +5,9 @@ import com.smsweb.sms.models.permission.AccessType;
 import com.smsweb.sms.controllers.BaseController;
 import com.smsweb.sms.models.admin.AcademicYear;
 import com.smsweb.sms.models.admin.School;
+import com.smsweb.sms.helper.ReceiptIdCodec;
 import com.smsweb.sms.models.student.AcademicStudent;
+import com.smsweb.sms.services.admin.ReceiptPrefixConfigService;
 import com.smsweb.sms.services.fees.PendingBalanceService;
 import com.smsweb.sms.services.student.AcademicStudentService;
 import com.smsweb.sms.services.student.StudentService;
@@ -43,13 +45,19 @@ public class PendingBalanceController extends BaseController {
     private final PendingBalanceService    pendingBalanceService;
     private final AcademicStudentService   academicStudentService;
     private final StudentService           studentService;
+    private final ReceiptPrefixConfigService receiptPrefixConfigService;
+    private final ReceiptIdCodec           receiptIdCodec;
 
     public PendingBalanceController(PendingBalanceService pendingBalanceService,
                                     AcademicStudentService academicStudentService,
-                                    StudentService studentService) {
+                                    StudentService studentService,
+                                    ReceiptPrefixConfigService receiptPrefixConfigService,
+                                    ReceiptIdCodec receiptIdCodec) {
         this.pendingBalanceService  = pendingBalanceService;
         this.academicStudentService = academicStudentService;
         this.studentService         = studentService;
+        this.receiptPrefixConfigService = receiptPrefixConfigService;
+        this.receiptIdCodec             = receiptIdCodec;
     }
 
     // ── Page ─────────────────────────────────────────────────────────────────
@@ -58,6 +66,8 @@ public class PendingBalanceController extends BaseController {
     @GetMapping("/collect-balance")
     public String collectBalancePage(Model model) {
         log.info("Inside collectBalancePage");
+        School school = (School) model.getAttribute("school");
+        model.addAttribute("receiptPrefixConfigured", school != null && receiptPrefixConfigService.isConfigured(school.getId()));
         return "fees/pendingbalanceform";
     }
 
@@ -142,16 +152,25 @@ public class PendingBalanceController extends BaseController {
         Long feeSubmissionId = (Long) result.get("feeSubmissionId");
         redirectAttributes.addFlashAttribute("success",
                 "Balance payment saved for " + result.get("studentName") + ".");
-        return "redirect:/fees/collect-balance-receipt/" + feeSubmissionId;
+        // Encoded id in the URL (same Hashids codec as /fees/receipt-print-neo/{id}), so the
+        // numeric id is never visible or incrementable in the address bar.
+        return "redirect:/fees/collect-balance-receipt/" + receiptIdCodec.encode(feeSubmissionId);
     }
 
     // ── Receipt page ─────────────────────────────────────────────────────────
 
     @CheckAccess(screen = "PENDING_BALANCE_SUBMIT", type = AccessType.VIEW)
-    @GetMapping("/collect-balance-receipt/{id}")
-    public String collectBalanceReceipt(@PathVariable("id") Long id, Model model) {
+    @GetMapping("/collect-balance-receipt/{encodedId}")
+    public String collectBalanceReceipt(@PathVariable("encodedId") String encodedId, Model model) {
         log.info("Inside collectBalanceReceipt");
-        Map<String, Object> data = pendingBalanceService.getPendingBalanceReceiptData(id);
+        School school = (School) model.getAttribute("school");
+        Long id = receiptIdCodec.decode(encodedId);
+        if (id == null) {
+            // Plain numeric, tampered or foreign ids all look like "not found".
+            model.addAttribute("error", "Receipt not found.");
+            return "fees/pending-balance-receipt";
+        }
+        Map<String, Object> data = pendingBalanceService.getPendingBalanceReceiptData(id, school);
         model.addAllAttributes(data);
         return "fees/pending-balance-receipt";
     }
