@@ -9,6 +9,7 @@ import com.smsweb.sms.models.fees.ReceiptSequence;
 import com.smsweb.sms.models.student.AcademicStudent;
 import com.smsweb.sms.repositories.fees.FeeSubmissionRepository;
 import com.smsweb.sms.repositories.fees.ReceiptSequenceRepository;
+import com.smsweb.sms.services.admin.ReceiptPrefixConfigService;
 import com.smsweb.sms.repositories.student.AcademicStudentRepository;
 import com.smsweb.sms.services.users.UserService;
 import org.slf4j.Logger;
@@ -39,15 +40,18 @@ public class PendingBalanceService {
     private final AcademicStudentRepository  academicStudentRepository;
     private final ReceiptSequenceRepository  receiptSequenceRepository;
     private final UserService                userService;
+    private final ReceiptPrefixConfigService receiptPrefixConfigService;
 
     public PendingBalanceService(FeeSubmissionRepository feeSubmissionRepository,
                                  AcademicStudentRepository academicStudentRepository,
                                  ReceiptSequenceRepository receiptSequenceRepository,
-                                 UserService userService) {
+                                 UserService userService,
+                                 ReceiptPrefixConfigService receiptPrefixConfigService) {
         this.feeSubmissionRepository   = feeSubmissionRepository;
         this.academicStudentRepository = academicStudentRepository;
         this.receiptSequenceRepository = receiptSequenceRepository;
         this.userService               = userService;
+        this.receiptPrefixConfigService = receiptPrefixConfigService;
     }
 
     // ── AJAX: student detail + pending balance + history ─────────────────────
@@ -134,6 +138,12 @@ public class PendingBalanceService {
                                                   AcademicYear academicYear) {
         log.info("Inside savePendingBalance");
         Map<String, Object> result = new HashMap<>();
+        // Receipt prefix must be configured (App Config > General) before any receipt can be issued.
+        java.util.Optional<String> receiptPrefix = receiptPrefixConfigService.getPrefix(school != null ? school.getId() : null);
+        if (receiptPrefix.isEmpty()) {
+            result.put("error", ReceiptPrefixConfigService.NOT_CONFIGURED_MESSAGE);
+            return result;
+        }
         try {
             Long       academicStudentId = Long.parseLong(params.get("academicStudentId")[0].trim());
             BigDecimal submitAmount      = new BigDecimal(params.get("submitAmount")[0].trim());
@@ -187,7 +197,7 @@ public class PendingBalanceService {
             AcademicStudent academicStudent = latest.get(0).getAcademicStudent();
 
             BigDecimal balanceAmount = totalAmount.subtract(submitAmount);
-            String     schoolCode    = resolveSchoolCode(school.getSchoolName());
+            String     schoolCode    = receiptPrefix.get();
 
             // ── Build FeeSubmission ───────────────────────────────────────────
             FeeSubmission fs = new FeeSubmission();
@@ -241,18 +251,31 @@ public class PendingBalanceService {
      * Loads all data needed to render pending-balance-receipt.html.
      */
     @Transactional(readOnly = true)
-    public Map<String, Object> getPendingBalanceReceiptData(Long id) {
+    public Map<String, Object> getPendingBalanceReceiptData(Long id, School requestingSchool) {
         log.info("Inside getPendingBalanceReceiptData");
         Map<String, Object> model = new HashMap<>();
         try {
             Optional<FeeSubmission> opt = feeSubmissionRepository.findById(id);
             if (opt.isEmpty()) {
-                model.put("error", "Receipt not found for ID: " + id);
+                model.put("error", "Receipt not found.");
                 return model;
             }
             FeeSubmission   fs     = opt.get();
             AcademicStudent as     = fs.getAcademicStudent();
             School          school = as.getSchool();
+
+            // Ownership check: only the branch that issued the receipt may open it. Previously this
+            // loaded ANY fee submission by raw id, so a user of one branch could read another
+            // branch's receipts (student, parents, mobile, amounts) by changing the number in the URL.
+            // Denied the same way as "not found", so it doesn't reveal that the receipt exists.
+            Long owningSchoolId = fs.getSchool() != null ? fs.getSchool().getId()
+                                : (school != null ? school.getId() : null);
+            if (requestingSchool == null || owningSchoolId == null || !owningSchoolId.equals(requestingSchool.getId())) {
+                log.warn("getPendingBalanceReceiptData: blocked cross-school access - feeSubmissionId={}, requestedBySchoolId={}, owningSchoolId={}",
+                        id, requestingSchool != null ? requestingSchool.getId() : null, owningSchoolId);
+                model.put("error", "Receipt not found.");
+                return model;
+            }
 
             // School (flat map — no lazy proxy)
             Map<String, Object> schoolMap = new LinkedHashMap<>();
@@ -395,14 +418,5 @@ public class PendingBalanceService {
             return sb.toString();
         }
         return fs.getPaymentType() != null ? fs.getPaymentType() : "";
-    }
-
-    private String resolveSchoolCode(String schoolName) {
-        if (schoolName == null || schoolName.isEmpty()) return "";
-        String lower = schoolName.toLowerCase();
-        if (lower.contains("college")) return "UC";
-        if (lower.contains("school"))  return "US";
-        if (lower.contains("sansthan")) return "DM";
-        return "";
     }
 }

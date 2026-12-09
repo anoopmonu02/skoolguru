@@ -76,6 +76,10 @@ public abstract class BaseController {
                         if (school != null) {
                             session.setAttribute("school", school);
                         }
+                        if (session.getAttribute("displayName") == null
+                                && employee.getEmployeeName() != null && !employee.getEmployeeName().isBlank()) {
+                            session.setAttribute("displayName", employee.getEmployeeName().trim());
+                        }
                     }
                 }
             } catch (Exception e) {

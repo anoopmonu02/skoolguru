@@ -17,6 +17,7 @@ import com.smsweb.sms.services.admin.FeedateService;
 import com.smsweb.sms.services.admin.FineService;
 import com.smsweb.sms.services.admin.MonthmappingService;
 import com.smsweb.sms.services.fees.FeeSubmissionService;
+import com.smsweb.sms.services.fees.LinkedFeeHistoryService;
 import com.smsweb.sms.services.reports.FeeReceiptService;
 import com.smsweb.sms.services.mobile.FamilyAppStatusService;
 import com.smsweb.sms.services.student.AcademicStudentService;
@@ -67,6 +68,8 @@ public class FeeSubmissionRestController extends BaseController {
     private final ReceiptIdCodec receiptIdCodec;
     private final FamilyAppStatusService familyAppStatusService;
     private final StudentContactChangeService studentContactChangeService;
+    // Mid Session Migration: read-only view of fees already paid at the previous branch(es)
+    private final LinkedFeeHistoryService linkedFeeHistoryService;
 
     @Autowired
     private TemplateEngine templateEngine;
@@ -77,7 +80,8 @@ public class FeeSubmissionRestController extends BaseController {
                                        FineService fineService, MonthmappingService monthmappingService, FeeReceiptService receiptService,
                                        MonthmappingService mmService, SiblingGroupService siblingGroupService, UserService userService, ReceiptIdCodec receiptIdCodec,
                                        FamilyAppStatusService familyAppStatusService,
-                                       StudentContactChangeService studentContactChangeService) {
+                                       StudentContactChangeService studentContactChangeService,
+                                       LinkedFeeHistoryService linkedFeeHistoryService) {
         this.studentService = studentService;
         this.academicyearService = academicyearService;
         this.academicStudentService = academicStudentService;
@@ -93,6 +97,7 @@ public class FeeSubmissionRestController extends BaseController {
         this.receiptIdCodec = receiptIdCodec;
         this.familyAppStatusService = familyAppStatusService;
         this.studentContactChangeService = studentContactChangeService;
+        this.linkedFeeHistoryService = linkedFeeHistoryService;
     }
 
     @CheckAccess(screen = "FEE_SUBMIT", type = AccessType.VIEW)
@@ -412,6 +417,16 @@ public class FeeSubmissionRestController extends BaseController {
                     }
                 } else {
                     result.put("Paid_Month_Error", "No fee submission data found.");
+                }
+
+                // Mid Session Migration: fees already paid at the previous branch, for the banner
+                // strip on the fee screen. Display only (the months are already locked through
+                // PaidMonths above), so a failure here only leaves the strip out. Nothing is added
+                // for a student without a link.
+                try {
+                    result.putAll(withEncodedReceiptIds(linkedFeeHistoryService.getFeeScreenSummary(academicStudent.getId())));
+                } catch (Exception linkedError) {
+                    log.warn("Unable to read previous-branch fee summary for the fee screen", linkedError);
                 }
 
             } else {
@@ -821,8 +836,26 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("student", studentService.toLeanAcademicStudentMap(academicStudent));
                 //collect student fee details if any?
                 List<FeeSubmission> feeSubmissionList = feeSubmissionService.getAllFeeSubmissionByAcademicStudent(id);
-                if(feeSubmissionList!=null && !feeSubmissionList.isEmpty()){
-                    List<Map<String, Object>> leanFees = new java.util.ArrayList<>();
+                // Mid Session Migration: receipts paid at the previous branch(es) are listed too (display only;
+                // empty for a student without a link). If they cannot be read, the own receipts still show.
+                List<Map<String, Object>> previousBranchFees = new java.util.ArrayList<>();
+                try {
+                    previousBranchFees.addAll(linkedFeeHistoryService.getChainReceipts(academicStudent.getId()));
+                    result.putAll(withEncodedReceiptIds(linkedFeeHistoryService.getFeeScreenSummary(academicStudent.getId())));
+                } catch (Exception ex) {
+                    previousBranchFees.clear();
+                    log.warn("Previous-branch receipts not loaded for academicStudentId={}: {}", academicStudent.getId(), ex.toString());
+                }
+                if((feeSubmissionList!=null && !feeSubmissionList.isEmpty()) || !previousBranchFees.isEmpty()){
+                    List<Map<String, Object>> leanFees = new java.util.ArrayList<>(previousBranchFees);
+                    // Previous-branch rows print through the same encoded-id endpoint as this branch's receipts.
+                    for (Map<String, Object> prev : previousBranchFees) {
+                        Object prevId = prev.get("id");
+                        if (prevId instanceof Number && !prev.containsKey("encodedId")) {
+                            prev.put("encodedId", receiptIdCodec.encode(((Number) prevId).longValue()));
+                        }
+                    }
+                    if(feeSubmissionList==null){ feeSubmissionList = new java.util.ArrayList<>(); }
                     for (FeeSubmission fs : feeSubmissionList) {
                         Map<String, Object> fsMap = new HashMap<>();
                         fsMap.put("id", fs.getId());
@@ -1084,4 +1117,20 @@ public class FeeSubmissionRestController extends BaseController {
         return ResponseEntity.ok(receiptData);
     }
 
+
+    /** Mid Session Migration: previous-branch receipts on the fee screen print through the encoded-id endpoint too. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> withEncodedReceiptIds(Map<String, Object> summary) {
+        Object list = summary == null ? null : summary.get("PreviousBranchReceipts");
+        if (list instanceof List) {
+            for (Object o : (List<Object>) list) {
+                if (o instanceof Map) {
+                    Map<String, Object> r = (Map<String, Object>) o;
+                    Object rid = r.get("id");
+                    if (rid instanceof Number) r.put("encodedId", receiptIdCodec.encode(((Number) rid).longValue()));
+                }
+            }
+        }
+        return summary;
+    }
 }

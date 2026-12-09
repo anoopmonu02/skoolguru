@@ -187,6 +187,13 @@
                 <div class="card-header fs-3">Fee Submission <span class="badge rounded-pill text-bg-primary" style="font-size:11px;vertical-align:middle;">Neo</span></div>
                 <hr/>
 
+                <!-- Flash message from a refused save (e.g. receipt prefix not set, month already paid) -->
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill mt-1"></i><span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                <div th:replace="~{components/receipt-prefix-guard :: guard('feeSubmitBtn')}"></div>
+
                 <!--Search box - same da-search-wrap pattern as Assign Discount-->
                 <div class="da-search-wrap">
                     <i class="bi bi-search"></i>

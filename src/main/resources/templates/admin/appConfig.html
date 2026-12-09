@@ -8,25 +8,34 @@
 <section>
 
   <style>
+    /* ── Page hero (design tokens, works in light + dark) ─────────────────── */
     .ac-hero {
-      background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
-      border-radius: 16px;
-      padding: 24px 28px;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 16px rgba(180,83,9,.25);
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      background: var(--card-bg);
+      background-image: radial-gradient(circle at 100% 0%, var(--accent-light) 0%, transparent 45%);
+      border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      padding: 18px 22px 18px 26px; margin-bottom: 16px;
     }
+    .ac-hero::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+                       background: linear-gradient(180deg, var(--brand-500), var(--brand-700)); }
     .ac-hero-icon {
-      width: 56px; height: 56px; border-radius: 14px;
-      background: var(--overlay-bg);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 26px; flex-shrink: 0;
+      width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff;
+      background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+      box-shadow: 0 6px 14px rgba(2,132,199,.28);
     }
-    .ac-hero h1 { font-size: 20px; font-weight: 700; margin: 0 0 2px; }
-    .ac-hero p { font-size: 13px; margin: 0; opacity: .92; }
+    .ac-hero-text { min-width: 0; flex: 1 1 320px; }
+    .ac-hero h1 { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; margin: 0 0 2px;
+                  color: var(--text-primary); letter-spacing: -.01em; }
+    .ac-hero p { font-size: 13px; margin: 0; color: var(--text-muted); }
+    .ac-hero-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ac-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+               font-size: 12px; font-weight: 600; white-space: nowrap;
+               background: var(--body-bg); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .ac-chip i { color: var(--brand-600); }
+    [data-bs-theme="dark"] .ac-chip i { color: #38bdf8; }
 
     .ac-card {
       background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px;
@@ -91,6 +100,64 @@
                    font-size: 14.5px; font-weight: 800; color: var(--text-primary); }
     .config-card .card-body { color: var(--text-primary); }
     .config-card .form-label { font-size: 13px; }
+    .config-card .card-header { padding-left: 20px; padding-right: 20px; }
+    .config-card .card-body { padding: 20px; }
+    .config-card-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+                        margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); }
+    .config-help li { margin-bottom: 8px; }
+    .config-help li:last-child { margin-bottom: 0; }
+
+    /* ── General tab: receipt prefix ──────────────────────────────────────── */
+    .rp-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+                 padding: 3px 10px; border-radius: 999px; margin-left: auto; }
+    .rp-status.ok   { background: #dcfce7; color: #166534; }
+    .rp-status.warn { background: #fef3c7; color: #92400e; }
+    [data-bs-theme="dark"] .rp-status.ok   { background: rgba(34,197,94,.15); color: #86efac; }
+    [data-bs-theme="dark"] .rp-status.warn { background: rgba(245,158,11,.15); color: #fcd34d; }
+    .rp-input { max-width: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .rp-input::placeholder { font-family: var(--bs-body-font-family); font-size: 15px; font-weight: 400; letter-spacing: normal; text-transform: none; }
+    .rp-preview-empty { font-family: var(--bs-body-font-family); font-size: 13.5px; font-weight: 400; color: var(--text-muted); }
+    .rp-suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px;
+                  border-radius: var(--radius-md); background: var(--accent-light); font-size: 13px; color: var(--text-primary); }
+    /* Setting row: text left, control right (more settings can be added as further rows) */
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .set-row-text { flex: 1 1 320px; min-width: 0; }
+    .set-row-ctrl { flex: 0 0 auto; }
+    .rp-input { width: 220px; max-width: 100%; }
+
+    /* One line: next receipt + its three parts */
+    .rp-strip { display: inline-flex; align-items: center; gap: 18px; flex-wrap: wrap; max-width: 100%;
+                margin-top: 18px; padding: 12px 16px; border: 1px dashed var(--border-color);
+                border-radius: var(--radius-md); background: var(--body-bg); }
+    .rp-strip-divider { width: 1px; align-self: stretch; background: var(--border-color); }
+    .rp-preview-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+    .rp-preview-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 17px; font-weight: 700;
+                        color: var(--text-primary); white-space: nowrap; }
+    .rp-preview-value .rp-seg-prefix { color: var(--brand-600); }
+    [data-bs-theme="dark"] .rp-preview-value .rp-seg-prefix { color: #38bdf8; }
+    .rp-format { display: flex; align-items: center; gap: 6px; }
+    .rp-format > div { min-width: 84px; text-align: center; padding: 6px 10px; border-radius: var(--radius-sm);
+                       background: var(--card-bg); border: 1px solid var(--border-color); }
+    .rp-format b { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; color: var(--text-primary); }
+    .rp-format b.rp-seg-prefix { color: var(--brand-600); }
+    [data-bs-theme="dark"] .rp-format b.rp-seg-prefix { color: #38bdf8; }
+    .rp-format small { font-size: 10.5px; color: var(--text-muted); }
+    .rp-format .sep { min-width: 0; padding: 0; border: 0; background: none; color: var(--text-muted); font-weight: 700; }
+    .rp-notes { margin: 14px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-muted); }
+    .rp-notes li { margin-bottom: 3px; }
+    @media (max-width: 576px) { .rp-strip-divider { display: none; } .rp-input { width: 100%; } .set-row-ctrl { flex: 1 1 100%; } }
+
+    /* ── Discount tab: segmented 1..N picker ──────────────────────────────── */
+    .seg-group { display: inline-flex; padding: 4px; gap: 4px; border-radius: var(--radius-md);
+                 background: var(--body-bg); border: 1px solid var(--border-color); }
+    .seg-group input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg-group label { min-width: 96px; text-align: center; padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer;
+                       font-weight: 700; font-size: 13px; color: var(--text-muted); transition: background var(--transition), color var(--transition); }
+    .seg-group label .seg-num { display: block; font-size: 20px; line-height: 1.1; }
+    .seg-group label:hover { color: var(--accent); }
+    .seg-group input:checked + label { background: var(--card-bg); color: var(--accent); box-shadow: var(--shadow-sm); }
+    .seg-group input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 
   <div class="container-fluid px-3">
@@ -98,24 +165,109 @@
       <div class="col-md-12">
 
         <div class="ac-hero">
-          <div class="ac-hero-icon"><i class="bi bi-toggles"></i></div>
-          <div>
+          <div class="ac-hero-icon"><i class="bi bi-sliders2"></i></div>
+          <div class="ac-hero-text">
             <h1>App Config</h1>
-            <p>School-level settings in one place: the mobile app, discounts, email account, database backup, notifications and birthdays.</p>
+            <p>School-level settings in one place: receipts, the mobile app, discounts, email, backups, notifications and birthdays.</p>
+          </div>
+          <div class="ac-hero-meta">
+            <span class="ac-chip" th:if="${discountSchoolAvailable}"><i class="bi bi-building"></i><span th:text="${discountSchoolName}">Branch</span></span>
+            <span class="ac-chip"><i class="bi bi-shield-lock"></i>Admins only</span>
           </div>
         </div>
 
         <ul class="nav" id="configTabs" role="tablist">
-          <li class="nav-item"><button class="nav-link active" id="tab-mobile-btn" type="button" data-pane="pane-mobile"><i class="bi bi-phone"></i>Mobile App</button></li>
+          <li class="nav-item"><button class="nav-link active" id="tab-general-btn" type="button" data-pane="pane-general"><i class="bi bi-gear"></i>General</button></li>
+          <li class="nav-item"><button class="nav-link" id="tab-mobile-btn" type="button" data-pane="pane-mobile"><i class="bi bi-phone"></i>Mobile App</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-discount-btn" type="button" data-pane="pane-discount"><i class="bi bi-percent"></i>Discount</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-email-btn" type="button" data-pane="pane-email"><i class="bi bi-envelope-at"></i>Email Account</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-backup-btn" type="button" data-pane="pane-backup"><i class="bi bi-database-down"></i>Database Backup</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-notifications-btn" type="button" data-pane="pane-notifications"><i class="bi bi-bell"></i>Notifications</button></li>
+          <li class="nav-item"><button class="nav-link" id="tab-dues-btn" type="button" data-pane="pane-dues"><i class="bi bi-cash-coin"></i>Fee Reminders</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-birthday-btn" type="button" data-pane="pane-birthday"><i class="bi bi-cake2"></i>Birthday</button></li>
         </ul>
 
+        <!-- ═══════════════ GENERAL TAB (receipt prefix) ═══════════════ -->
+        <div id="pane-general" class="config-pane"
+             th:data-url="@{/admin/app-config/general/receipt-prefix}"
+             th:data-current="${receiptPrefix}" th:data-year="${receiptYear}"
+             th:data-next="${receiptNextPreview}" th:data-max="${receiptPrefixMaxLength}">
+          <div class="card config-card" style="height:auto">
+            <div class="card-header py-3 d-flex align-items-center">
+              <span><i class="bi bi-receipt me-2 text-primary"></i>Receipt number</span>
+              <span th:if="${discountSchoolAvailable}" id="rpStatus" class="rp-status"
+                    th:classappend="${receiptPrefixConfigured} ? 'ok' : 'warn'">
+                <i th:class="${receiptPrefixConfigured} ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+                <span id="rpStatusText" th:text="${receiptPrefixConfigured} ? 'Configured' : 'Not set'">Not set</span>
+              </span>
+            </div>
+            <div class="card-body">
+              <div th:if="${!discountSchoolAvailable}" class="alert alert-warning small mb-0">
+                No school is linked to your login, so this per-branch setting isn't available here.
+              </div>
+              <div th:if="${discountSchoolAvailable}">
+                <div th:if="${!receiptPrefixConfigured}" class="alert alert-warning small d-flex gap-2 align-items-start" id="rpBlockedNote">
+                  <i class="bi bi-lock-fill mt-1"></i>
+                  <span>Fee submission is <strong>paused</strong> for this branch until a receipt prefix is saved.</span>
+                </div>
+
+                <div class="set-row">
+                  <div class="set-row-text">
+                    <label for="rpInput" class="form-label fw-semibold mb-0">Receipt prefix</label>
+                    <div class="text-muted small">Printed at the start of every receipt number for this branch. Letters and digits only, up to <span th:text="${receiptPrefixMaxLength}">10</span> characters.</div>
+                  </div>
+                  <div class="set-row-ctrl">
+                    <input type="text" class="form-control rp-input" id="rpInput" autocomplete="off" spellcheck="false"
+                           th:maxlength="${receiptPrefixMaxLength}" th:value="${receiptPrefix}" placeholder="e.g. DM"
+                           aria-describedby="rpPreview">
+                  </div>
+                </div>
+
+                <div class="rp-suggest" id="rpSuggest"
+                     th:if="${!receiptPrefixConfigured and !#strings.isEmpty(receiptPrefixSuggestion)}">
+                  <i class="bi bi-lightbulb text-primary"></i>
+                  <span>Earlier receipts of this branch used <strong th:text="${receiptPrefixSuggestion}">DM</strong>. Use it to continue the same number series.</span>
+                  <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="rpUseSuggestion"
+                          th:data-value="${receiptPrefixSuggestion}">Use <span th:text="${receiptPrefixSuggestion}">DM</span></button>
+                </div>
+
+                <div>
+                  <div class="rp-strip" id="rpPreview" aria-live="polite">
+                    <div>
+                      <div class="rp-preview-label" id="rpPreviewLabel">Next receipt</div>
+                      <div class="rp-preview-value" id="rpPreviewValue">—</div>
+                    </div>
+                    <div class="rp-strip-divider" aria-hidden="true"></div>
+                    <div class="rp-format" aria-hidden="true">
+                      <div><b class="rp-seg-prefix" id="rpSegPrefix">PREFIX</b><small>this branch</small></div>
+                      <div class="sep">/</div>
+                      <div><b th:text="${receiptYear}">2026</b><small>year</small></div>
+                      <div class="sep">/</div>
+                      <div><b id="rpSegNum">1</b><small>running no.</small></div>
+                    </div>
+                  </div>
+                </div>
+
+                <ul class="rp-notes">
+                  <li>The running number goes up by one with every receipt and starts again at 1 each new year.</li>
+                  <li>Changing the prefix starts a new number series. Receipts already issued keep their numbers.</li>
+                  <li>Collect Balance receipts use the same prefix and series.</li>
+                </ul>
+
+                <div class="config-card-foot">
+                  <span class="char-count">Applies to <strong th:text="${discountSchoolName}">School</strong> only</span>
+                  <button type="button" class="btn btn-primary" id="rpSaveBtn">
+                    <span class="spinner-border spinner-border-sm me-1 save-spinner" id="rpSpinner" role="status"></span>
+                    <i class="bi bi-check-lg me-1"></i>Save prefix
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- /pane-general -->
+
         <!-- ═══════════════ MOBILE APP TAB (maintenance mode) ═══════════════ -->
-        <div id="pane-mobile" class="config-pane">
+        <div id="pane-mobile" class="config-pane d-none">
         <div class="row g-3 mb-3">
           <div class="col-md-4">
             <div class="stat-chip">
@@ -196,31 +348,48 @@
              th:data-sibling-url="@{/admin/app-config/discount/sibling-allowed}"
              th:data-min="${siblingDiscountMin}" th:data-max="${siblingDiscountMax}">
           <div class="row g-3">
-            <div class="col-lg-6">
-              <div class="config-card">
+            <div class="col-lg-7">
+              <div class="card config-card">
                 <div class="card-header py-3"><i class="bi bi-people me-2 text-primary"></i>Sibling Discount</div>
                 <div class="card-body">
                   <div th:if="${!discountSchoolAvailable}" class="alert alert-warning small mb-0">
                     No school is linked to your login, so this per-school setting isn't available here.
                   </div>
                   <div th:if="${discountSchoolAvailable}">
-                    <label for="siblingAllowedInput" class="form-label fw-semibold mb-0">Allowed sibling discount in a group</label>
-                    <p class="text-muted small mb-2">
-                      How many students in one sibling group can receive the sibling discount.
-                      Allowed range: <span th:text="${siblingDiscountMin}">1</span> to <span th:text="${siblingDiscountMax}">3</span>.
+                    <div class="form-label fw-semibold mb-0" id="siblingAllowedLabel">Students per sibling group who get the discount</div>
+                    <p class="text-muted small mb-3">
+                      When brothers and sisters study here, this many of them can receive the sibling discount.
                     </p>
-                    <input type="number" class="form-control mb-3" id="siblingAllowedInput" style="max-width: 160px;"
-                           inputmode="numeric" step="1"
-                           th:min="${siblingDiscountMin}" th:max="${siblingDiscountMax}"
-                           th:value="${siblingDiscountAllowed}">
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="seg-group" role="radiogroup" aria-labelledby="siblingAllowedLabel">
+                      <th:block th:each="n : ${#numbers.sequence(siblingDiscountMin, siblingDiscountMax)}">
+                        <input type="radio" name="siblingAllowed" th:id="'siblingAllowed' + ${n}" th:value="${n}"
+                               th:checked="${n == siblingDiscountAllowed}">
+                        <label th:for="'siblingAllowed' + ${n}">
+                          <span class="seg-num" th:text="${n}">1</span>
+                          <span th:text="${n == 1} ? 'student' : 'students'">student</span>
+                        </label>
+                      </th:block>
+                    </div>
+                    <div class="config-card-foot">
                       <span class="char-count">Applies to <strong th:text="${discountSchoolName}">School</strong> only</span>
-                      <button type="button" class="btn btn-primary btn-sm" id="saveSiblingAllowedBtn">
-                        <span class="spinner-border spinner-border-sm save-spinner" id="siblingAllowedSpinner" role="status"></span>
+                      <button type="button" class="btn btn-primary" id="saveSiblingAllowedBtn">
+                        <span class="spinner-border spinner-border-sm me-1 save-spinner" id="siblingAllowedSpinner" role="status"></span>
                         <i class="bi bi-check-lg me-1"></i>Save
                       </button>
                     </div>
                   </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="card config-card" style="height:auto">
+                <div class="card-header py-3"><i class="bi bi-info-circle me-2 text-primary"></i>How it works</div>
+                <div class="card-body small">
+                  <ul class="text-muted ps-3 mb-0 config-help">
+                    <li>A sibling group is the set of students linked as brothers and sisters.</li>
+                    <li>Only this many students in a group can hold the sibling discount at the same time; assigning one more is refused.</li>
+                    <li>Lowering the number doesn't remove discounts already given.</li>
+                  </ul>
                 </div>
               </div>
             </div>
@@ -235,6 +404,9 @@
 
         <!-- ═══════════════ NOTIFICATIONS TAB ═══════════════ -->
         <div th:replace="~{admin/config-tabs/notification-tab :: pane}"></div>
+
+        <!-- ═══════════════ FEE REMINDERS TAB ═══════════════ -->
+        <div th:replace="~{admin/config-tabs/dues-tab :: pane}"></div>
 
         <!-- ═══════════════ BIRTHDAY TAB ═══════════════ -->
         <div th:replace="~{admin/config-tabs/birthday-tab :: pane}"></div>
@@ -342,8 +514,8 @@
   <script type="text/javascript" th:inline="none">
   document.addEventListener('DOMContentLoaded', function () {
     var tabButtons = document.querySelectorAll('#configTabs button[data-pane]');
-    var hashes = { 'pane-mobile': '', 'pane-discount': '#discount', 'pane-email': '#email', 'pane-backup': '#backup',
-                   'pane-notifications': '#notifications', 'pane-birthday': '#birthday' };
+    var hashes = { 'pane-general': '', 'pane-mobile': '#mobile', 'pane-discount': '#discount', 'pane-email': '#email', 'pane-backup': '#backup',
+                   'pane-notifications': '#notifications', 'pane-dues': '#dues', 'pane-birthday': '#birthday' };
     function showPane(paneId) {
       tabButtons.forEach(function (b) { b.classList.toggle('active', b.dataset.pane === paneId); });
       document.querySelectorAll('.config-pane').forEach(function (p) { p.classList.toggle('d-none', p.id !== paneId); });
@@ -358,23 +530,116 @@
       if (hashes[paneId] && location.hash === hashes[paneId]) { showPane(paneId); }
     });
 
+    // General tab: receipt prefix
+    var rpPane = document.getElementById('pane-general');
+    var rpInput = document.getElementById('rpInput');
+    if (rpPane && rpInput) {
+      var rpSave = document.getElementById('rpSaveBtn');
+      var rpSpinner = document.getElementById('rpSpinner');
+      var rpLabel = document.getElementById('rpPreviewLabel');
+      var rpValue = document.getElementById('rpPreviewValue');
+      var year = rpPane.dataset.year;
+      var maxLen = parseInt(rpPane.dataset.max, 10) || 10;
+      var current = (rpPane.dataset.current || '').toUpperCase();
+      var nextSaved = rpPane.dataset.next || '';
+
+      function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+      function renderPreview() {
+        var v = rpInput.value;
+        var segP = document.getElementById('rpSegPrefix'), segN = document.getElementById('rpSegNum');
+        if (!v) {
+          rpLabel.textContent = 'Preview';
+          rpValue.innerHTML = '<span class="rp-preview-empty">Type a prefix</span>';
+          segP.textContent = 'PREFIX'; segN.textContent = '1';
+          rpSave.disabled = false;
+          return;
+        }
+        var tail;
+        if (v === current && nextSaved) {           // saved value: show the real next number
+          rpLabel.textContent = 'Next receipt';
+          tail = nextSaved.substring(nextSaved.lastIndexOf('/') + 1);
+        } else {
+          rpLabel.textContent = current ? 'After saving' : 'First receipt';
+          tail = '1';
+        }
+        rpValue.innerHTML = '<span class="rp-seg-prefix">' + esc(v) + '</span>/' + esc(year) + '/' + esc(tail);
+        segP.textContent = v; segN.textContent = tail;
+        rpSave.disabled = (v === current);
+      }
+      rpInput.addEventListener('input', function () {
+        var pos = rpInput.selectionStart;
+        var clean = rpInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, maxLen);
+        if (clean !== rpInput.value) { rpInput.value = clean; try { rpInput.setSelectionRange(pos, pos); } catch (e) {} }
+        rpInput.classList.remove('is-invalid');
+        renderPreview();
+      });
+      rpInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); rpSave.click(); } });
+      var useBtn = document.getElementById('rpUseSuggestion');
+      if (useBtn) useBtn.addEventListener('click', function () {
+        rpInput.value = useBtn.dataset.value; renderPreview(); rpInput.focus();
+      });
+
+      function doSave(v) {
+        rpSave.disabled = true; rpSpinner.style.display = 'inline-block';
+        $.ajax({
+          url: rpPane.dataset.url, type: 'POST', data: { value: v },
+          success: function (resp) {
+            current = resp.value; nextSaved = resp.nextPreview || '';
+            rpPane.dataset.current = current;
+            rpInput.value = current;
+            var st = document.getElementById('rpStatus');
+            if (st) {
+              st.classList.remove('warn'); st.classList.add('ok');
+              st.querySelector('i').className = 'bi bi-check-circle-fill';
+              document.getElementById('rpStatusText').textContent = 'Configured';
+            }
+            ['rpBlockedNote', 'rpSuggest'].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+            toastr.success(resp.message, 'Saved');
+            if (resp.sharedWithOtherBranches) {
+              toastr.warning('Another branch uses the same prefix, so both branches share one number series.', 'Shared prefix');
+            }
+          },
+          error: function (xhr) {
+            rpInput.classList.add('is-invalid');
+            toastr.error((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Could not save — please try again.', 'Error');
+          },
+          complete: function () { rpSpinner.style.display = 'none'; renderPreview(); }
+        });
+      }
+      rpSave.addEventListener('click', function () {
+        var v = rpInput.value.trim();
+        if (!v) { rpInput.classList.add('is-invalid'); toastr.error('Please enter a receipt prefix.', 'Check the value'); rpInput.focus(); return; }
+        if (!/^[A-Z0-9]+$/.test(v)) { rpInput.classList.add('is-invalid'); toastr.error('Use letters A-Z and digits 0-9 only.', 'Check the value'); return; }
+        if (current && v !== current) {
+          SG.confirm({
+            title: 'Change the receipt prefix?',
+            message: 'New receipts will be numbered ' + v + '/' + year + '/… and start a new series. Receipts already issued keep their ' + current + ' numbers.',
+            tone: 'warning', icon: 'bi-receipt', confirmText: 'Change prefix'
+          }).then(function (ok) { if (ok) doSave(v); });
+        } else {
+          doSave(v);
+        }
+      });
+      renderPreview();
+    }
+
     // Discount tab: sibling discount allowed per group
     var saveBtn = document.getElementById('saveSiblingAllowedBtn');
     if (saveBtn) {
       saveBtn.addEventListener('click', function () {
         var pane = document.getElementById('pane-discount');
-        var input = document.getElementById('siblingAllowedInput');
+        var checked = document.querySelector('input[name="siblingAllowed"]:checked');
         var spinner = document.getElementById('siblingAllowedSpinner');
         var min = parseInt(pane.dataset.min, 10), max = parseInt(pane.dataset.max, 10);
-        var raw = input.value.trim();
+        var raw = checked ? checked.value : '';
         if (!/^\d+$/.test(raw) || parseInt(raw, 10) < min || parseInt(raw, 10) > max) {
-          toastr.error('Please enter a whole number between ' + min + ' and ' + max + '.', 'Check the value');
+          toastr.error('Please choose a value between ' + min + ' and ' + max + '.', 'Check the value');
           return;
         }
         saveBtn.disabled = true; spinner.style.display = 'inline-block';
         $.ajax({
           url: pane.dataset.siblingUrl, type: 'POST', data: { value: parseInt(raw, 10) },
-          success: function (resp) { input.value = resp.value; toastr.success(resp.message, 'Saved'); },
+          success: function (resp) { toastr.success(resp.message, 'Saved'); },
           error: function (xhr) {
             toastr.error((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Could not save — please try again.', 'Error');
           },

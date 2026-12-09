@@ -384,6 +384,10 @@
             <!-- Logout message -->
             <!-- Shown when the rate limiter blocked the attempt. Deliberately does NOT
                  say whether the username exists - only that attempts are paused. -->
+            <div th:if="${param.captcha != null and param.error == null and param.blocked == null and param.locked == null}" class="alert-error" role="alert">
+                <i class="bi bi-shield-check"></i>
+                <span>Please confirm you are not a robot and sign in again.</span>
+            </div>
             <div th:if="${param.locked}" class="alert-error">
                 <i class="bi bi-shield-lock"></i>
                 <!-- The whole sentence must be ONE flex child: .alert-error is
@@ -420,7 +424,11 @@
 
                 <a th:href="@{/auth/forgot-password}" class="forgot-link">Forgot Password?</a>
 
-                <button type="submit" class="btn-signin">
+                <div th:if="${captchaSiteKey != null}" class="mb-3 d-flex justify-content-center">
+                <div class="cf-turnstile" th:data-sitekey="${captchaSiteKey}" data-theme="auto"></div>
+            </div>
+            <script th:if="${captchaSiteKey != null}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            <button type="submit" class="btn-signin">
                     <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
                 </button>
             </form>

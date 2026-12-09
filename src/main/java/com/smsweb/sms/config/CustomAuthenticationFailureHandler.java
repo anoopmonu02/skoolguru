@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import com.smsweb.sms.services.security.ClientIpResolver;
 import com.smsweb.sms.services.users.WebLoginAttemptService;
 
 import java.io.IOException;
@@ -16,14 +17,16 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
     private static final Logger log = LoggerFactory.getLogger(CustomAuthenticationFailureHandler.class);
 
     private final WebLoginAttemptService attempts;
+    private final ClientIpResolver ipResolver;
 
-    public CustomAuthenticationFailureHandler(WebLoginAttemptService attempts) {
+    public CustomAuthenticationFailureHandler(WebLoginAttemptService attempts, ClientIpResolver ipResolver) {
         this.attempts = attempts;
+        this.ipResolver = ipResolver;
     }
 
+    /** Proxy headers are believed only from app.security.trusted-proxies (see ClientIpResolver). */
     private String clientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        return (xff != null && !xff.isBlank()) ? xff.split(",")[0].trim() : request.getRemoteAddr();
+        return ipResolver.resolve(request);
     }
 
     @Override
@@ -34,7 +37,9 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
 
         // Count this failure against both the username and the IP. Unknown
         // usernames count too - otherwise probing for valid accounts is free.
-        attempts.recordFailure(request.getParameter("username"), clientIp(request));
+        // The typed password is passed only so a repeated identical wrong password is not counted twice;
+        // only a keyed, short-lived fingerprint of it is kept in memory, never the text, never logged.
+        attempts.recordFailure(request.getParameter("username"), request.getParameter("password"), clientIp(request));
         response.sendRedirect(request.getContextPath() + "/login?error=true");
     }
 

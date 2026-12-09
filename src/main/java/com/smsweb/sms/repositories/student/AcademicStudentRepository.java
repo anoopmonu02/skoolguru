@@ -445,4 +445,37 @@ public interface AcademicStudentRepository extends JpaRepository<AcademicStudent
                                                  @Param("mediumId") Long mediumId,
                                                  @Param("gradeIds") java.util.Collection<Long> gradeIds,
                                                  @Param("sectionIds") java.util.Collection<Long> sectionIds);
+
+    /**
+     * Mid Session Migration link: id of the enrollment row this student was moved out of at the
+     * previous branch, or null when there is none (every ordinary student). Selects the id only
+     * (no entity load, no join). Used by LinkedFeeHistoryService.
+     */
+    @Query("SELECT a.carriedFromAcademicStudent.id FROM AcademicStudent a WHERE a.id = :id")
+    Long findCarriedFromAcademicStudentId(@Param("id") Long id);
+
+    /**
+     * Mid Session Migration links of one school + academic year: [academic_student_id,
+     * carried_from_academic_student_id] for every student that was migrated in. Normally a handful
+     * of rows (none for most schools). Used by LinkedFeeHistoryService for list-style reports.
+     */
+    @Query("SELECT a.id, a.carriedFromAcademicStudent.id FROM AcademicStudent a " +
+           "WHERE a.school.id = :schoolId AND a.academicYear.id = :academicYearId AND a.carriedFromAcademicStudent IS NOT NULL")
+    List<Object[]> findCarriedFromPairsForSchoolYear(@Param("schoolId") Long schoolId, @Param("academicYearId") Long academicYearId);
+
+    /** Same, for an explicit set of rows (used to follow a chain one step further). Never call with an empty set. */
+    @Query("SELECT a.id, a.carriedFromAcademicStudent.id FROM AcademicStudent a " +
+           "WHERE a.id IN :ids AND a.carriedFromAcademicStudent IS NOT NULL")
+    List<Object[]> findCarriedFromPairs(@Param("ids") java.util.Collection<Long> ids);
+
+    /**
+     * The other direction of the link: [id, school id] of the row that was moved INTO a new branch from
+     * this row (at most one, unique key). Empty for an ordinary row. Used to let the new branch print the
+     * receipts its migrated student paid at the old branch.
+     */
+    @Query("SELECT a.id, a.school.id FROM AcademicStudent a WHERE a.carriedFromAcademicStudent.id = :id")
+    List<Object[]> findCarriedIntoRow(@Param("id") Long id);
+
+    /** Used by the PSRN / PEN-APAAR bulk-update services: the current Active enrollment of a student (or empty). */
+    java.util.Optional<AcademicStudent> findByStudent_IdAndStatusAndIsMigrated(Long studentId, String status, Boolean isMigrated);
 }

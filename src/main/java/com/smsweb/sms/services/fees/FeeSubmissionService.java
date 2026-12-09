@@ -16,6 +16,7 @@ import com.smsweb.sms.models.admin.SystemConfig;
 import com.smsweb.sms.repositories.admin.*;
 import com.smsweb.sms.repositories.fees.FeeSubmissionRepository;
 import com.smsweb.sms.repositories.fees.ReceiptSequenceRepository;
+import com.smsweb.sms.services.admin.ReceiptPrefixConfigService;
 import com.smsweb.sms.repositories.student.AcademicStudentRepository;
 import com.smsweb.sms.repositories.student.StudentDiscountRepository;
 import com.smsweb.sms.repositories.universal.DiscountRepository;
@@ -69,6 +70,7 @@ public class FeeSubmissionService {
     private final StudentDiscountRepository studentDiscountRepository;
     private final UserService userService;
     private final SystemConfigRepository systemConfigRepository;
+    private final ReceiptPrefixConfigService receiptPrefixConfigService;
 
     @Autowired
     private StudentService studentService;
@@ -76,12 +78,18 @@ public class FeeSubmissionService {
     @Autowired
     private PushNotificationService pushNotificationService; // feature: push notification on fee submission
 
+    // Mid Session Migration: read-only view of fees already paid at the previous branch(es).
+    // Returns nothing for a student without a link, so every other student is unaffected.
+    @Autowired
+    private LinkedFeeHistoryService linkedFeeHistoryService;
+
     @Autowired
     public FeeSubmissionService(FeeSubmissionRepository feeSubmissionRepository, MonthmappingRepository monthmappingRepository, GradeRepository gradeRepository, AcademicStudentRepository academicStudentRepository,
                                 FullpaymentRepository fullpaymentRepository, FeemonthmapRepository feemonthmapRepository, FeeclassmapRepository feeclassmapRepository, DiscountclassmapRepository discountclassmapRepository,
                                 DiscountmonthmapRepository discountmonthmapRepository, AcademicyearRepository academicyearRepository, SchoolRepository schoolRepository, MonthMasterRepository monthMasterRepository,
                                 FeeheadRepository feeheadRepository, DiscountRepository discountRepository, ReceiptSequenceRepository receiptSequenceRepository, FeedateRepository feedateRepository, FineRepository fineRepository,
-                                StudentDiscountRepository studentDiscountRepository, UserService userService, SystemConfigRepository systemConfigRepository){
+                                StudentDiscountRepository studentDiscountRepository, UserService userService, SystemConfigRepository systemConfigRepository,
+                                ReceiptPrefixConfigService receiptPrefixConfigService){
         this.feeSubmissionRepository = feeSubmissionRepository;
         this.monthmappingRepository = monthmappingRepository;
         this.gradeRepository = gradeRepository;
@@ -102,6 +110,7 @@ public class FeeSubmissionService {
         this.studentDiscountRepository = studentDiscountRepository;
         this.userService = userService;
         this.systemConfigRepository = systemConfigRepository;
+        this.receiptPrefixConfigService = receiptPrefixConfigService;
     }
 
     public List<FeeSubmission> getAllFeeSubmissionByAcademicYear(Long school_id, Long academic_id){
@@ -199,6 +208,28 @@ public class FeeSubmissionService {
         }
 
         return submissions;
+    }
+
+    /**
+     * Mid Session Migration (mobile): the active receipts the student paid at the previous
+     * branch(es), oldest branch first, each loaded like any other year's receipts so the caller can
+     * map them the same way. Empty for a student without a link. Throws if the linked data cannot be
+     * read: the mobile caller catches that and shows the student's own receipts only.
+     */
+    @Transactional(readOnly = true)
+    public List<FeeSubmission> getPreviousBranchSubmissions(Long academicStudentId) {
+        List<Long> chain = new ArrayList<>(linkedFeeHistoryService.getChainIds(academicStudentId));
+        if (chain.isEmpty()) return new ArrayList<>();
+        Collections.reverse(chain);   // chain is nearest first; list oldest first
+        List<FeeSubmission> all = new ArrayList<>();
+        for (Long previousId : chain) {
+            AcademicStudent previous = academicStudentRepository.findById(previousId).orElse(null);
+            if (previous == null || previous.getSchool() == null || previous.getAcademicYear() == null) continue;
+            List<FeeSubmission> receipts = getActiveFeeSubmissionsForYear(
+                    previous.getSchool().getId(), previous.getAcademicYear().getId(), previous.getId());
+            if (receipts != null) all.addAll(receipts);
+        }
+        return all;
     }
 
     /**
@@ -339,6 +370,13 @@ public class FeeSubmissionService {
             }
         }
 
+        // Mid Session Migration: months already paid at the previous branch(es), by MonthMaster
+        // id. Empty for every student without a link, so nothing below changes for them. If the
+        // linked data cannot be read this throws, so the callers (migration gate, mobile table)
+        // never show a paid month as unpaid or the other way round.
+        Map<Long, LinkedFeeHistoryService.LinkedPaidMonth> linkedPaidByMonthId =
+                linkedFeeHistoryService.getLinkedPaidMonths(academicStudentId);
+
         // Configured due date per month (school/academic-year specific admin
         // setting) — used to tell "genuinely overdue" apart from "not billed
         // yet". Batched once instead of one query per month.
@@ -396,10 +434,19 @@ public class FeeSubmissionService {
             }
             row.put("dueDate", effectiveDueDate);
 
+            LinkedFeeHistoryService.LinkedPaidMonth linkedMonth = fs == null ? linkedPaidByMonthId.get(mId) : null;
+
             if (fs != null) {
                 row.put("receiptNo",      fs.getReceiptNo());
                 row.put("submissionDate", fs.getFeeSubmissionDate());
                 row.put("status",         "PAID");
+            } else if (linkedMonth != null) {
+                // Paid at the previous branch: PAID here too, with that branch's receipt.
+                row.put("receiptNo",      linkedMonth.getReceiptNo());
+                row.put("submissionDate", linkedMonth.getSubmissionDate());
+                row.put("status",         "PAID");
+                row.put("previousBranch", true);
+                row.put("paidAt",         linkedMonth.getBranchName());
             } else {
                 row.put("receiptNo",      null);
                 row.put("submissionDate", null);
@@ -533,6 +580,21 @@ public class FeeSubmissionService {
                     });
                 });
                 paidMonths.put("paidMonths", monthsList);
+            }
+            // Mid Session Migration: months already paid at the previous branch count as paid here
+            // too (the fee screen ticks and locks them). Empty for students without a link.
+            Set<String> linkedMonthNames = linkedFeeHistoryService.getLinkedPaidMonthNames(academic_student_id);
+            if(!linkedMonthNames.isEmpty()){
+                List<String> allPaidMonths = (List<String>) paidMonths.get("paidMonths");
+                if(allPaidMonths == null){
+                    allPaidMonths = new ArrayList<>();
+                    paidMonths.put("paidMonths", allPaidMonths);
+                }
+                for(String linkedName : linkedMonthNames){
+                    if(!allPaidMonths.contains(linkedName)){
+                        allPaidMonths.add(linkedName);
+                    }
+                }
             }
         }catch(Exception e){
             e.printStackTrace();
@@ -803,24 +865,6 @@ public class FeeSubmissionService {
         //return String.format("%s-%d-%s", branchCode, currentYear, paddedSequence);
     }
 
-    private String getCodeValue(String schoolName) {
-        if (schoolName == null || schoolName.isEmpty()) {
-            throw new IllegalArgumentException("School name cannot be null or empty");
-        }
-
-        String lowerCaseName = schoolName.toLowerCase();
-
-        if (lowerCaseName.contains("college")) {
-            return "UC";
-        } else if (lowerCaseName.contains("school")) {
-            return "US";
-        } else if (lowerCaseName.contains("sansthan")) {
-            return "DM";
-        }
-
-        return ""; // Return an empty string or throw an exception if no match is found
-    }
-
     @Transactional
     public Map save(Map<String, String[]> paramsMap, School school, AcademicYear academicYear){
         log.info("Inside save");
@@ -831,7 +875,15 @@ public class FeeSubmissionService {
                 List<String> feeSubmissionModelColumns = Arrays.asList("feesubmissiondate", "academicStudent.id", "fullPaymentAmount", "fineAmount", "fineRemark", "discountAmount", "discountHead", "totalAmount",
                         "paidAmount", "balanceAmount", "feeRemark", "headName", "months","previousBalance","paymentType", "migrationDiscountAmount");
                 AcademicStudent student;// = academicStudentRepository.findById(Long.parseLong("0")).orElse(null);
-                String schoolCodeVal = getCodeValue(school.getSchoolName());
+                // Receipt prefix comes from App Config > General (system_config RECEIPT_PREFIX_{schoolId}).
+                // Refuse before anything is saved or a receipt number is consumed if it isn't set up.
+                Optional<String> receiptPrefix = receiptPrefixConfigService.getPrefix(school != null ? school.getId() : null);
+                if (receiptPrefix.isEmpty()) {
+                    log.warn("save - receipt prefix not configured for school {}", school != null ? school.getId() : null);
+                    resultMap.put("fee_submission_not_allowed", ReceiptPrefixConfigService.NOT_CONFIGURED_MESSAGE);
+                    return resultMap;
+                }
+                String schoolCodeVal = receiptPrefix.get();
                 //Saving fee submission object
                 Map<String, Map> feeDataMap = getColumnsValue(paramsMap, feeSubmissionModelColumns);
                 if(feeDataMap!=null){
@@ -863,6 +915,79 @@ public class FeeSubmissionService {
                                                 "Balance amount must be zero when submitting the last month of the session. Please pay the full amount.");
                                         return resultMap;
                                     }
+                                }
+                            }
+                        }
+
+                        // Validation: reject if any selected month already has an Active
+                        // fee-submission for this student this academic year. The Fee
+                        // Submission page only disables checkboxes for months it already knew
+                        // about at load time (see FeeSubmissionController#getFeeSubmissionForm's
+                        // getPaidMonths-driven UI hint) - that snapshot can go stale (two tabs,
+                        // two staff members, a page left open) or be bypassed entirely by a
+                        // direct POST. This is the authoritative, server-side version of the
+                        // same check: same underlying query as getPaidMonths() for consistency,
+                        // but compared by MonthMaster id rather than name string so a renamed
+                        // month is still recognized correctly. Runs before receipt-number
+                        // generation / entity-building below so a rejected duplicate doesn't
+                        // burn a receipt sequence number.
+                        if (feeMonMapCheck != null && !feeMonMapCheck.isEmpty()
+                                && feeMap != null && feeMap.containsKey("academicStudent.id")) {
+                            AcademicStudent studentForMonthCheck = (AcademicStudent) feeMap.get("academicStudent.id");
+                            List<FeeSubmission> existingActiveSubmissions = feeSubmissionRepository
+                                    .findAllBySchoolIdAndAcademicIdAndAcademicStudentId(school.getId(), academicYear.getId(), studentForMonthCheck.getId());
+                            Set<Long> alreadyPaidMonthIds = new HashSet<>();
+                            if (existingActiveSubmissions != null) {
+                                for (FeeSubmission existingSubmission : existingActiveSubmissions) {
+                                    if (existingSubmission.getFeeSubmissionMonths() == null) continue;
+                                    for (FeeSubmissionMonths existingMonth : existingSubmission.getFeeSubmissionMonths()) {
+                                        if (existingMonth.getMonthMaster() != null) {
+                                            alreadyPaidMonthIds.add(existingMonth.getMonthMaster().getId());
+                                        }
+                                    }
+                                }
+                            }
+                            List<String> duplicateMonthNames = new ArrayList<>();
+                            for (Map.Entry<String, MonthMaster> monthEntry : feeMonMapCheck.entrySet()) {
+                                MonthMaster requestedMonth = monthEntry.getValue();
+                                if (requestedMonth != null && alreadyPaidMonthIds.contains(requestedMonth.getId())) {
+                                    duplicateMonthNames.add(monthEntry.getKey());
+                                }
+                            }
+                            if (!duplicateMonthNames.isEmpty()) {
+                                log.warn("Rejected fee submission for academicStudentId={} - months already paid: {}",
+                                        studentForMonthCheck.getId(), duplicateMonthNames);
+                                resultMap.put("fee_submission_not_allowed",
+                                        "Fee for " + String.join(", ", duplicateMonthNames) + " has already been submitted for this student. Please refresh the page and try again.");
+                                return resultMap;
+                            }
+
+                            // Mid Session Migration: months already paid at the previous branch cannot be
+                            // collected again here. Authoritative server-side check, same as above (the page
+                            // only greys them out). Empty map for a student without a link. If the linked
+                            // data cannot be read this throws and the outer catch rejects the submission.
+                            Map<Long, LinkedFeeHistoryService.LinkedPaidMonth> linkedPaidMonths =
+                                    linkedFeeHistoryService.getLinkedPaidMonths(studentForMonthCheck.getId());
+                            if (!linkedPaidMonths.isEmpty()) {
+                                List<String> previousBranchMonthNames = new ArrayList<>();
+                                String previousBranchName = null;
+                                for (Map.Entry<String, MonthMaster> monthEntry : feeMonMapCheck.entrySet()) {
+                                    MonthMaster requestedMonth = monthEntry.getValue();
+                                    if (requestedMonth == null) continue;
+                                    LinkedFeeHistoryService.LinkedPaidMonth linked = linkedPaidMonths.get(requestedMonth.getId());
+                                    if (linked != null) {
+                                        previousBranchMonthNames.add(monthEntry.getKey());
+                                        if (previousBranchName == null) previousBranchName = linked.getBranchName();
+                                    }
+                                }
+                                if (!previousBranchMonthNames.isEmpty()) {
+                                    log.warn("Rejected fee submission for academicStudentId={} - months already paid at previous branch: {}",
+                                            studentForMonthCheck.getId(), previousBranchMonthNames);
+                                    resultMap.put("fee_submission_not_allowed",
+                                            "Fee for " + String.join(", ", previousBranchMonthNames) + " was already paid at "
+                                                    + (previousBranchName != null ? previousBranchName : "the previous branch")
+                                                    + " (previous branch) for this student. Please refresh the page and try again.");
+                                    return resultMap;
                                 }
                             }
                         }
@@ -1241,10 +1366,16 @@ public class FeeSubmissionService {
                         }
                     }
 
+                    // Mid Session Migration: months already paid at the previous branch count as paid
+                    // here too. One school-wide lookup; empty for a school with no migrated-in student.
+                    Map<Long, Set<Long>> linkedPaidMonthIdsByStudent =
+                            linkedFeeHistoryService.getLinkedPaidMonthIdsForSchoolYear(school.getId(), academicYear.getId());
+
                     for(AcademicStudent academicStudent: academicStudentList){
                         Map stuMap = new HashMap<>();
                         BigDecimal balanceAmount = BigDecimal.ZERO;
-                        boolean hasAnySubmission = studentsWithAnySubmission.contains(academicStudent.getId());
+                        Set<Long> linkedPaidMonthIds = linkedPaidMonthIdsByStudent.getOrDefault(academicStudent.getId(), Collections.emptySet());
+                        boolean hasAnySubmission = studentsWithAnySubmission.contains(academicStudent.getId()) || !linkedPaidMonthIds.isEmpty();
                         if(hasAnySubmission){
                             //Atleast 1 feesubmission happen for this student
                             //Get all submitted months
@@ -1264,7 +1395,20 @@ public class FeeSubmissionService {
                             // same source of truth the Fee Submission screen's "Previous Balance"
                             // field uses). Absent from the map simply means their latest submission's
                             // balance is 0 (fully paid off), which is exactly what BigDecimal.ZERO means here.
-                            balanceAmount = latestBalanceById.getOrDefault(academicStudent.getId(), BigDecimal.ZERO);
+                            // A student whose only "submissions" are months paid at the previous branch has
+                            // no receipt of their own yet: their balance is the opening balance, exactly as
+                            // for any student without a submission.
+                            balanceAmount = studentsWithAnySubmission.contains(academicStudent.getId())
+                                    ? latestBalanceById.getOrDefault(academicStudent.getId(), BigDecimal.ZERO)
+                                    : (academicStudent.getOpeningBalance() != null ? academicStudent.getOpeningBalance() : BigDecimal.ZERO);
+                            if(!linkedPaidMonthIds.isEmpty()){
+                                // Reuse the selected months' own objects so the contains() checks below behave the same.
+                                for(MonthMaster selectedMonth : selectedMonthsList){
+                                    if(linkedPaidMonthIds.contains(selectedMonth.getId())){
+                                        submittedMonthsList.add(selectedMonth);
+                                    }
+                                }
+                            }
                             log.debug("submittedMonthsList size={}", submittedMonthsList == null ? 0 : submittedMonthsList.size());
                             if(submittedMonthsList!=null && !submittedMonthsList.isEmpty()){
                                 if(submittedMonthsList.containsAll(selectedMonthsList)){
@@ -1650,7 +1794,17 @@ public class FeeSubmissionService {
             // Super-admins, who legitimately work across schools, are exempt.
             if (!isSuperAdminUser()) {
                 School receiptSchool = academicStudent.getSchool();
-                if (school == null || receiptSchool == null || !receiptSchool.getId().equals(school.getId())) {
+                // Mid Session Migration exception: a receipt paid at a previous branch by a student who was
+                // moved INTO this school may be printed here (read-only; nothing else from that branch).
+                boolean linkedIn = false;
+                if (school != null && receiptSchool != null && !receiptSchool.getId().equals(school.getId())) {
+                    try {
+                        linkedIn = linkedFeeHistoryService.isLinkedIntoSchool(academicStudent.getId(), school.getId());
+                    } catch (Exception ex) {
+                        log.warn("getFeeReceiptData: linked-branch check failed for feeSubmissionId={}: {}", id, ex.toString());
+                    }
+                }
+                if (!linkedIn && (school == null || receiptSchool == null || !receiptSchool.getId().equals(school.getId()))) {
                     log.warn("getFeeReceiptData: blocked cross-school access attempt - feeSubmissionId={}, requestedBySchoolId={}, actualOwningSchoolId={}",
                             id, school != null ? school.getId() : null, receiptSchool != null ? receiptSchool.getId() : null);
                     modelData.put("studentError", "Academic Student not found!");
@@ -1716,7 +1870,17 @@ public class FeeSubmissionService {
                 modelData.put("hasFeeSubmission", true);
 
                 HashMap<MonthMaster, Date> submittedMonthMap = new LinkedHashMap<>();
-                List<MonthMapping> monthMappingList = monthmappingRepository.findAllByAcademicYear_IdAndSchool_IdOrderByPriorityAsc(academicYear.getId(), school.getId());
+                // Mid Session Migration: a receipt of the previous branch printed from the new branch must
+                // use ITS OWN branch/year for the month grid and fee heads. Same branch (every normal
+                // case) keeps the caller's school and year exactly as before.
+                School gridSchool = school;
+                AcademicYear gridYear = academicYear;
+                if (feeSchool != null && school != null && feeSchool.getId() != null
+                        && !feeSchool.getId().equals(school.getId())) {
+                    gridSchool = feeSchool;
+                    if (academicStudent.getAcademicYear() != null) gridYear = academicStudent.getAcademicYear();
+                }
+                List<MonthMapping> monthMappingList = monthmappingRepository.findAllByAcademicYear_IdAndSchool_IdOrderByPriorityAsc(gridYear.getId(), gridSchool.getId());
                 List<FeeSubmission> feeSubmissionList = getAllActiveFeeSubmissionByAcademicStudent(academicStudent.getId());
 
                 if (feeSubmissionList != null) {
@@ -1727,17 +1891,33 @@ public class FeeSubmissionService {
                     }
                 }
 
+                // Mid Session Migration: months paid at the previous branch print as PAID too, with that
+                // receipt's date and a "(prev. branch)" marker. Empty for a student without a link.
+                Map<Long, LinkedFeeHistoryService.LinkedPaidMonth> linkedPaidByMonthId =
+                        linkedFeeHistoryService.getLinkedPaidMonths(academicStudent.getId());
+
                 int i = 1;
                 for (MonthMapping mm : monthMappingList) {
                     String dateString = "Month-" + i + " ####(" + mm.getMonthMaster().getMonthName().toUpperCase() + "): ####";
                     if (submittedMonthMap.containsKey(mm.getMonthMaster())) {
                         dateString += "PAID " + sf.format(submittedMonthMap.get(mm.getMonthMaster()));
+                    } else {
+                        LinkedFeeHistoryService.LinkedPaidMonth linkedMonth = linkedPaidByMonthId.get(mm.getMonthMaster().getId());
+                        if (linkedMonth != null && linkedMonth.getSubmissionDate() != null) {
+                            dateString += "PAID " + sf.format(linkedMonth.getSubmissionDate());
+                        }
                     }
                     slipDateList.add(dateString);
                     i++;
                 }
                 modelData.put("feeSubmittedMonths", slipDateList);
-                modelData.put("feesublist", buildFeeHeadBreakdownForReceipt(feeSubmission, academicStudent, school, academicYear));
+                // Mid Session Migration: one line per previous branch, "April \u2013 October fees paid at <branch>".
+                // Absent for a receipt whose student has no linked months.
+                List<String> previousBranchNotes = buildPreviousBranchNotes(monthMappingList, linkedPaidByMonthId, submittedMonthMap);
+                if (!previousBranchNotes.isEmpty()) {
+                    modelData.put("previousBranchNotes", previousBranchNotes);
+                }
+                modelData.put("feesublist", buildFeeHeadBreakdownForReceipt(feeSubmission, academicStudent, gridSchool, gridYear));
             } else {
                 modelData.put("feeSubmissionError", "Fee not found for: " + academicStudent.getStudent().getStudentName() + "!");
             }
@@ -1758,6 +1938,50 @@ public class FeeSubmissionService {
             log.warn("Unable to determine super-admin status", e);
             return false;
         }
+    }
+
+    /**
+     * Lines for the receipt strip: for each previous branch, the months it collected as a range in
+     * the receipt's own month order ("April \u2013 October fees paid at <branch>"). Months this
+     * branch collected itself are left out. Empty when nothing was paid at a previous branch.
+     */
+    private List<String> buildPreviousBranchNotes(List<MonthMapping> monthMappingList,
+                                                  Map<Long, LinkedFeeHistoryService.LinkedPaidMonth> linkedPaidByMonthId,
+                                                  Map<MonthMaster, Date> ownSubmittedMonths) {
+        List<String> notes = new ArrayList<>();
+        if (monthMappingList == null || linkedPaidByMonthId == null || linkedPaidByMonthId.isEmpty()) return notes;
+
+        List<String> monthNames = new ArrayList<>();
+        Map<String, List<Integer>> positionsByBranch = new LinkedHashMap<>();
+        for (MonthMapping mm : monthMappingList) {
+            int position = monthNames.size();
+            monthNames.add(mm.getMonthMaster().getMonthName());
+            if (ownSubmittedMonths != null && ownSubmittedMonths.containsKey(mm.getMonthMaster())) continue;
+            LinkedFeeHistoryService.LinkedPaidMonth linked = linkedPaidByMonthId.get(mm.getMonthMaster().getId());
+            if (linked == null) continue;
+            String branch = (linked.getBranchName() != null && !linked.getBranchName().trim().isEmpty())
+                    ? linked.getBranchName() : "the previous branch";
+            positionsByBranch.computeIfAbsent(branch, k -> new ArrayList<>()).add(position);
+        }
+
+        for (Map.Entry<String, List<Integer>> entry : positionsByBranch.entrySet()) {
+            List<Integer> positions = entry.getValue();
+            List<String> ranges = new ArrayList<>();
+            int start = positions.get(0);
+            int previous = start;
+            for (int k = 1; k <= positions.size(); k++) {
+                boolean end = (k == positions.size());
+                int current = end ? -1 : positions.get(k);
+                if (end || current != previous + 1) {
+                    ranges.add(start == previous ? monthNames.get(start)
+                            : monthNames.get(start) + " \u2013 " + monthNames.get(previous));
+                    start = current;
+                }
+                previous = current;
+            }
+            notes.add(String.join(", ", ranges) + " fees paid at " + entry.getKey());
+        }
+        return notes;
     }
 
     /**
@@ -2603,6 +2827,11 @@ public class FeeSubmissionService {
             long grandTotalPendingStudents = 0;
             long grandTotalStudents        = 0;
 
+            // Mid Session Migration: months already paid at the previous branch count as paid here
+            // too. One school-wide lookup; empty for a school with no migrated-in student.
+            Map<Long, Set<Long>> linkedPaidMonthIdsByStudent =
+                    linkedFeeHistoryService.getLinkedPaidMonthIdsForSchoolYear(school.getId(), academicYear.getId());
+
             for (Object[] row : gradeSectionRows) {
                 String gradeName   = (String) row[0];
                 String sectionName = (String) row[1];
@@ -2636,6 +2865,17 @@ public class FeeSubmissionService {
                         Long stuId  = ((Number) p[0]).longValue();
                         Long mId    = ((Number) p[1]).longValue();
                         studentPaidMonths.computeIfAbsent(stuId, k -> new HashSet<>()).add(mId);
+                    }
+                }
+                if (!linkedPaidMonthIdsByStudent.isEmpty()) {
+                    for (Long stuId : studentIds) {
+                        Set<Long> linkedMonths = linkedPaidMonthIdsByStudent.get(stuId);
+                        if (linkedMonths == null) continue;
+                        for (Long mId : linkedMonths) {
+                            if (selectedMonthIds.contains(mId)) {
+                                studentPaidMonths.computeIfAbsent(stuId, k -> new HashSet<>()).add(mId);
+                            }
+                        }
                     }
                 }
 

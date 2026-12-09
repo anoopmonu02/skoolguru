@@ -145,4 +145,10 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
            "LOWER(s.fatherName) LIKE LOWER(CONCAT('%',:name,'%')) OR " +
            "LOWER(s.motherName) LIKE LOWER(CONCAT('%',:name,'%')))")
     Page<Student> findAllActiveByName(@Param("name") String name, Pageable pageable);
+
+    /** Used by the PSRN bulk update (Admin > PSRN -> PEN/Apaar Update). */
+    java.util.Optional<Student> findByPsrn(Long psrn);
+
+    /** Used by the PEN -> APAAR bulk update to flag duplicates. */
+    java.util.List<Student> findAllByPenNo(String penNo);
 }

@@ -122,6 +122,19 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
     archiveFileName = "sms.jar"
 }
 
+/** KEY=VALUE lines of the git-ignored local.env.properties (empty map when the file is missing). */
+fun localEnv(): Map<String, String> {
+    val envFile = rootProject.file("local.env.properties")
+    if (!envFile.exists()) return emptyMap()
+    return envFile.readLines()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
+        .associate { line ->
+            val i = line.indexOf('=')
+            line.substring(0, i).trim() to line.substring(i + 1).trim()
+        }
+}
+
 // ── Local dev environment for `./gradlew bootRun` ────────────────────────────
 // application.properties reads secrets from env vars (SPRING_DATASOURCE_PASSWORD,
 // JWT_SECRET, MAIL_PASSWORD). Those were previously supplied by the IntelliJ Run
@@ -141,19 +154,16 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     // With this, DevTools picks up template edits on the next page refresh.
     sourceResources(sourceSets["main"])
 
-    val envFile = rootProject.file("local.env.properties")
-    if (envFile.exists()) {
-        envFile.readLines()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
-            .forEach { line ->
-                val i = line.indexOf('=')
-                environment(line.substring(0, i).trim(), line.substring(i + 1).trim())
-            }
-        logger.lifecycle("bootRun: loaded local.env.properties")
-    } else {
-        logger.lifecycle("bootRun: no local.env.properties - using shell env vars")
-    }
+    localEnv().forEach { (k, v) -> environment(k, v) }
+    logger.lifecycle(if (localEnv().isEmpty()) "bootRun: no local.env.properties - using shell env vars"
+                     else "bootRun: loaded local.env.properties")
+}
+
+// Same local values for `./gradlew test`, so SmsApplicationTests (full start-up incl. Flyway) reaches the
+// local database exactly like bootRun. Without local.env.properties and without SPRING_DATASOURCE_PASSWORD
+// in the shell, that one test is skipped (see its @EnabledIf...), so a build machine with no database passes.
+tasks.named<Test>("test") {
+    localEnv().forEach { (k, v) -> environment(k, v) }
 }
 
 // Gradle also builds a "-plain.jar" (classes only, not runnable). Maven never

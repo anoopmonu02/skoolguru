@@ -70,6 +70,10 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
         }
 
         HttpSession session = request.getSession();
+        // Name shown in the top bar greeting ("Good morning, <name>"); falls back to the username.
+        String displayName = (employee != null && employee.getEmployeeName() != null && !employee.getEmployeeName().isBlank())
+                ? employee.getEmployeeName().trim() : username;
+        session.setAttribute("displayName", displayName);
         boolean isSuperAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_SUPERADMIN"));
 

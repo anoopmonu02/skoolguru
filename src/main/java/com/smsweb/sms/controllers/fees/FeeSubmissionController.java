@@ -11,6 +11,7 @@ import com.smsweb.sms.models.fees.FeeSubmission;
 import com.smsweb.sms.models.student.AcademicStudent;
 import com.smsweb.sms.services.admin.AcademicyearService;
 import com.smsweb.sms.services.admin.MonthmappingService;
+import com.smsweb.sms.services.admin.ReceiptPrefixConfigService;
 import com.smsweb.sms.services.fees.FeeSubmissionService;
 import com.smsweb.sms.services.reports.FeeReceiptService;
 import com.smsweb.sms.services.student.AcademicStudentService;
@@ -50,10 +51,12 @@ public class FeeSubmissionController extends BaseController {
     private final MediumService mediumService;
     private final AcademicyearService academicyearService;
     private final ReceiptIdCodec receiptIdCodec;
+    private final ReceiptPrefixConfigService receiptPrefixConfigService;
 
     @Autowired
     public FeeSubmissionController(StudentService studentService, MonthmappingService mmService, FeeSubmissionService feeSubmissionService, AcademicStudentService academicStudentService, FeeReceiptService receiptService,
-                                   GradeService gradeService, SectionService sectionService, MediumService mediumService, AcademicyearService academicyearService, ReceiptIdCodec receiptIdCodec){
+                                   GradeService gradeService, SectionService sectionService, MediumService mediumService, AcademicyearService academicyearService, ReceiptIdCodec receiptIdCodec,
+                                   ReceiptPrefixConfigService receiptPrefixConfigService){
         this.studentService = studentService;
         this.mmService = mmService;
         this.feeSubmissionService = feeSubmissionService;
@@ -64,6 +67,7 @@ public class FeeSubmissionController extends BaseController {
         this.mediumService = mediumService;
         this.academicyearService = academicyearService;
         this.receiptIdCodec = receiptIdCodec;
+        this.receiptPrefixConfigService = receiptPrefixConfigService;
     }
 
     @CheckAccess(screen = "FEE_SUBMIT", type = AccessType.VIEW)
@@ -81,6 +85,8 @@ public class FeeSubmissionController extends BaseController {
         // ROLE_ADMIN/ROLE_SUPERADMIN), not tied to any specific student. See
         // FeeSubmissionService.isMigrationDiscountFieldEnabledForCurrentUser for the full rule.
         model.addAttribute("migrationDiscountEnabled", feeSubmissionService.isMigrationDiscountFieldEnabledForCurrentUser());
+        // Receipt prefix (App Config > General) must be set before a fee can be submitted - the form shows a notice and disables Submit.
+        model.addAttribute("receiptPrefixConfigured", receiptPrefixConfigService.isConfigured(school.getId()));
         return "fees/feesubmitform";
     }
 
@@ -106,6 +112,8 @@ public class FeeSubmissionController extends BaseController {
         model.addAttribute("feesubmissionobj", new FeeSubmission());
         model.addAttribute("hasMonthMapping", !monthMappingList.isEmpty());
         model.addAttribute("migrationDiscountEnabled", feeSubmissionService.isMigrationDiscountFieldEnabledForCurrentUser());
+        // Receipt prefix (App Config > General) must be set before a fee can be submitted - the form shows a notice and disables Submit.
+        model.addAttribute("receiptPrefixConfigured", receiptPrefixConfigService.isConfigured(school.getId()));
         return "fees/feesubmitform-new";
     }
 
@@ -133,6 +141,8 @@ public class FeeSubmissionController extends BaseController {
         model.addAttribute("feesubmissionobj", new FeeSubmission());
         model.addAttribute("hasMonthMapping", !monthMappingList.isEmpty());
         model.addAttribute("migrationDiscountEnabled", feeSubmissionService.isMigrationDiscountFieldEnabledForCurrentUser());
+        // Receipt prefix (App Config > General) must be set before a fee can be submitted - the form shows a notice and disables Submit.
+        model.addAttribute("receiptPrefixConfigured", receiptPrefixConfigService.isConfigured(school.getId()));
         return "fees/feesubmitform-neo";
     }
 

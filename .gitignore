@@ -42,3 +42,8 @@ local.env.properties
 
 ### Runtime logs (logback rollover) ###
 logs/
+
+### Deployment (Stage 4) - secrets and runtime data, NEVER commit ###
+deploy/.env
+deploy/data/
+deploy/secrets/

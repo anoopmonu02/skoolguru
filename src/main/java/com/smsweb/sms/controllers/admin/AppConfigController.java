@@ -2,6 +2,7 @@ package com.smsweb.sms.controllers.admin;
 
 import com.smsweb.sms.models.admin.School;
 import com.smsweb.sms.services.admin.MaintenanceModeService;
+import com.smsweb.sms.services.admin.ReceiptPrefixConfigService;
 import com.smsweb.sms.services.admin.SiblingDiscountConfigService;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
@@ -14,6 +15,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -31,6 +33,7 @@ import java.util.Map;
  * GET  /admin/app-config          - maintenance mode settings page
  * POST /admin/app-config/toggle   - flip maintenance mode on/off (AJAX)
  * POST /admin/app-config/message  - save the maintenance message shown to parents (AJAX)
+ * POST /admin/app-config/general/receipt-prefix - save this branch's receipt number prefix (AJAX)
  */
 @Controller
 @RequestMapping("/admin/app-config")
@@ -41,11 +44,14 @@ public class AppConfigController {
 
     private final MaintenanceModeService maintenanceModeService;
     private final SiblingDiscountConfigService siblingDiscountConfigService;
+    private final ReceiptPrefixConfigService receiptPrefixConfigService;
 
     public AppConfigController(MaintenanceModeService maintenanceModeService,
-                               SiblingDiscountConfigService siblingDiscountConfigService) {
+                               SiblingDiscountConfigService siblingDiscountConfigService,
+                               ReceiptPrefixConfigService receiptPrefixConfigService) {
         this.maintenanceModeService = maintenanceModeService;
         this.siblingDiscountConfigService = siblingDiscountConfigService;
+        this.receiptPrefixConfigService = receiptPrefixConfigService;
     }
 
     @GetMapping
@@ -65,6 +71,16 @@ public class AppConfigController {
                                : SiblingDiscountConfigService.DEFAULT_ALLOWED);
         model.addAttribute("siblingDiscountMin", SiblingDiscountConfigService.MIN_ALLOWED);
         model.addAttribute("siblingDiscountMax", SiblingDiscountConfigService.MAX_ALLOWED);
+
+        // General tab - receipt prefix for this branch (school from session only).
+        String receiptPrefix = school != null ? receiptPrefixConfigService.getPrefix(school.getId()).orElse(null) : null;
+        model.addAttribute("receiptPrefix", receiptPrefix);
+        model.addAttribute("receiptPrefixConfigured", receiptPrefix != null);
+        model.addAttribute("receiptPrefixSuggestion",
+                school != null ? ReceiptPrefixConfigService.legacyPrefixFor(school.getSchoolName()) : "");
+        model.addAttribute("receiptPrefixMaxLength", ReceiptPrefixConfigService.MAX_LENGTH);
+        model.addAttribute("receiptNextPreview", receiptPrefixConfigService.previewNextReceipt(receiptPrefix));
+        model.addAttribute("receiptYear", java.time.Year.now().getValue());
         return "admin/appConfig";
     }
 
@@ -100,6 +116,40 @@ public class AppConfigController {
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             log.error("Failed to update sibling discount allowed-per-group", e);
+            result.put("error", "Could not save — please try again.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(result);
+        }
+    }
+
+    @PostMapping("/general/receipt-prefix")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> setReceiptPrefix(@RequestParam("value") String value, HttpSession session) {
+        log.info("Inside set receipt prefix");
+        Map<String, Object> result = new LinkedHashMap<>();
+        // School is taken from the logged-in session only, so one branch's admin can never write another branch's prefix.
+        School school = (School) session.getAttribute("school");
+        if (school == null) {
+            result.put("error", "No school is linked to your login, so this setting can't be saved.");
+            return ResponseEntity.badRequest().body(result);
+        }
+        String clean;
+        try {
+            clean = ReceiptPrefixConfigService.normalise(value);
+        } catch (IllegalArgumentException e) {
+            result.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(result);
+        }
+        try {
+            receiptPrefixConfigService.setPrefix(school.getId(), clean);
+            List<Long> shared = receiptPrefixConfigService.otherSchoolsUsing(clean, school.getId());
+            result.put("success", true);
+            result.put("value", clean);
+            result.put("nextPreview", receiptPrefixConfigService.previewNextReceipt(clean));
+            result.put("sharedWithOtherBranches", !shared.isEmpty());
+            result.put("message", "Saved. New receipts will be numbered " + clean + "/YEAR/NUMBER.");
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            log.error("Failed to update receipt prefix", e);
             result.put("error", "Could not save — please try again.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(result);
         }
