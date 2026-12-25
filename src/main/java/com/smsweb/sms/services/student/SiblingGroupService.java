@@ -122,7 +122,7 @@ public class SiblingGroupService {
                 resultMap.put("siblingGroup", siblingGroupList);
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingGroupService.save", e);
             resultMap.put("siblingGroup", null);
             resultMap.put("error", e.getLocalizedMessage());
         }
@@ -155,7 +155,7 @@ public class SiblingGroupService {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingGroupService.validateExistingGroupStudent", e);
             return "Error:" + e.getLocalizedMessage();
         }
         return "";
@@ -179,7 +179,7 @@ public class SiblingGroupService {
                 result.put("eligible", true);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingGroupService.checkSiblingEligibility", e);
             result.put("error", e.getLocalizedMessage());
         }
         return result;
@@ -214,7 +214,7 @@ public class SiblingGroupService {
             //siblingGroupRepository.deleteById(id);
             msg = "success";
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingGroupService.deleteSiblingGroup", e);
             msg = "Error: "+e.getLocalizedMessage();
         }
         return msg;
@@ -230,7 +230,7 @@ public class SiblingGroupService {
                 return lst;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingGroupService.getAllStudentByGroup", e);
         }
 
         return null;

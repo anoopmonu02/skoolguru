@@ -328,7 +328,7 @@ public class EmployeeService {
             userService.saveUser(user);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeService.removeRoleFromUser", e);
             return false;
         }
     }
@@ -349,7 +349,7 @@ public class EmployeeService {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeService.saveRoleUserMapping", e);
         }
         return false;
     }
@@ -393,7 +393,7 @@ public class EmployeeService {
             //Employee Data added
             return dataList;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeService.getComingBirthDays", e);
         }
         return new ArrayList<>();
     }

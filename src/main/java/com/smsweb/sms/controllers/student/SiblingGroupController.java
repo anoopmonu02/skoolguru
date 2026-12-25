@@ -97,7 +97,7 @@ public class SiblingGroupController extends BaseController {
             }
             redirectAttributes.addFlashAttribute("success", "Group saved successfully.");
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingGroupController.saveSiblingGroup", e);
         }
         return "redirect:/sibling/sibling-group";
     }

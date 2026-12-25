@@ -49,6 +49,10 @@ import org.slf4j.LoggerFactory;
 @RestController
 @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_ACCOUNTENT','ROLE_STAFF')")
 public class FeeSubmissionRestController extends BaseController {
+    // Server-side masking of Aadhaar / APAAR / account no. / email (see SensitiveDataMasker).
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smsweb.sms.services.security.SensitiveDataMasker sensitiveDataMasker;
+
     private static final Logger log = LoggerFactory.getLogger(FeeSubmissionRestController.class);
 
 
@@ -163,7 +167,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("noAcademicStudent", "Student not found.");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.searchStudentIndividualGlobal", e);
             result.put("error", "Error: " + e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -268,7 +272,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("noAcademicStudent", "Student:"+ academicStudent.getStudent().getStudentName() +" not found.");
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getStudentDetailForFee", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -313,7 +317,8 @@ public class FeeSubmissionRestController extends BaseController {
                     studentMap.put("studentType",     student.getStudentType());
                     studentMap.put("status",          student.getStatus());
                     studentMap.put("address",         student.getAddress());
-                    studentMap.put("aadharNo",        student.getAadharNo());
+                    // Not shown on the fee screen; masked unless "View Sensitive Student Data".
+                    studentMap.put("aadharNo",        sensitiveDataMasker.aadhaar(student.getAadharNo()));
                     studentMap.put("pic",             student.getPic());
 
                     // from AcademicStudent
@@ -434,7 +439,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getStudentDetailForFee", e);
             result.put("error", "Error: " + e.getLocalizedMessage());
         }
 
@@ -466,7 +471,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("noAcademicStudent", "Student:"+ academicStudent.getStudent().getStudentName() +" not found.");
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getStudentDetailsForSibling", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -487,7 +492,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("noAcademicStudent", "Student not found.");
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getStudentDetail", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -530,7 +535,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getStudentDetailForDiscount", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -604,7 +609,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("empty_response", "Request params are empty");
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getFeeDetailsBasedOnMonth", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -635,7 +640,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result.put("empty_response", "Request params are empty");
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getDiscountDetailsBasedOnMonth", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -665,7 +670,7 @@ public class FeeSubmissionRestController extends BaseController {
                 fineMap.put("fineamount", finalFineAmount);
             }catch(Exception e){
                 fineMap.put("fineamount", 0);
-                e.printStackTrace();
+                log.error("Unexpected error in FeeSubmissionRestController.getFineDetailsBasedOnMonth", e);
                 throw new RuntimeException("Error calculating fine", e);
             }
         }
@@ -698,7 +703,7 @@ public class FeeSubmissionRestController extends BaseController {
                 fineMap.put("fineamount", finalFineAmount);
             }catch(Exception e){
                 fineMap.put("fineamount", 0);
-                e.printStackTrace();
+                log.error("Unexpected error in FeeSubmissionRestController.getFineDetailsBasedOnMonth_Old", e);
                 throw new RuntimeException("Error calculating fine", e);
             }
         }
@@ -739,7 +744,7 @@ public class FeeSubmissionRestController extends BaseController {
                     fineAmount = 0.0;
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Unexpected error in FeeSubmissionRestController.getFineDetailsBasedOnMonth_Old", e);
                 throw new RuntimeException("Error calculating fine", e);
             }
         } else {
@@ -765,7 +770,7 @@ public class FeeSubmissionRestController extends BaseController {
                     }
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Unexpected error in FeeSubmissionRestController.getFineDetailsBasedOnMonth_Old", e);
                 throw new RuntimeException("Error calculating fine", e);
             }
         }
@@ -798,7 +803,7 @@ public class FeeSubmissionRestController extends BaseController {
                 result = feeSubmissionService.calculatePendingFeeSummary(requestBody, school, academicYear);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getPendingFeeSummaryData", e);
             result.put("error", "Failed to generate report: " + e.getMessage());
         }
         return ResponseEntity.ok(result);
@@ -818,7 +823,7 @@ public class FeeSubmissionRestController extends BaseController {
                 log.debug("getFeeReminderDetails result keys={}", result.keySet());
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getFeeReminderDetails", e);
         }
         return ResponseEntity.ok(result);
     }
@@ -883,7 +888,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getStudentFeeDetails", e);
             result.put("error", "Error: "+e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);
@@ -957,7 +962,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getFeeCollectionDetailsUserwise", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -983,7 +988,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getFeeCollectionDetailsOwn", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -1004,7 +1009,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getFeeCancelledDetails", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -1025,7 +1030,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getTotalFeeSubmittedDetails", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -1046,7 +1051,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getTotalFeeSubmittedDetailsForGrades", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -1067,7 +1072,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getTotalDepositedFeeSubmittedDetailsForGrades", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -1075,6 +1080,7 @@ public class FeeSubmissionRestController extends BaseController {
 
 
     @CheckAccess(screen = "FEE_CANCEL", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_CANCEL", defaultReason = "Cancelled by staff (no reason entered)", entity = com.smsweb.sms.models.fees.FeeSubmission.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.BODY_KEY, idKey = "feeId")
     @PostMapping("/cancelFeeForStudent")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')")
     public ResponseEntity<?> cancelFeeForStudent(@RequestBody Map<String, String> requestBody, Model model){
@@ -1090,7 +1096,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.cancelFeeForStudent", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -1111,7 +1117,7 @@ public class FeeSubmissionRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionRestController.getFeeCollectionDetailsHeadwise", e);
         }
 
         return ResponseEntity.ok(receiptData);

@@ -34,6 +34,10 @@ import java.util.UUID;
  */
 @Service
 public class StudentAlumniService {
+    // Server-side masking of Aadhaar / APAAR / account no. / email (see SensitiveDataMasker).
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smsweb.sms.services.security.SensitiveDataMasker sensitiveDataMasker;
+
 
     private static final Logger log = LoggerFactory.getLogger(StudentAlumniService.class);
     private static final int MAX_RESULTS = 30;
@@ -131,7 +135,7 @@ public class StudentAlumniService {
         p.put("address", safe(s.getAddress()));
         p.put("mobile1", safe(s.getMobile1()));
         p.put("mobile2", safe(s.getMobile2()));
-        p.put("aadharNo", safe(s.getAadharNo()));
+        p.put("aadharNo", sensitiveDataMasker.aadhaar(s.getAadharNo())); // masked unless permitted
         p.put("tcNo", safe(s.getTcNo()));
         p.put("removalCause", safe(s.getRemovalCause()));
         p.put("passingYear", s.getPassingYear());

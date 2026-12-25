@@ -671,7 +671,7 @@
                         $(".studname").html(`<strong>Student Name: </strong> ${escapeHtml(data.student.student.studentName)}`);
                         $(".fname").html(`<strong>Father Name: </strong> ${escapeHtml(data.student.student.fatherName)}`);
                         $(".mname").html(`<strong>Mother Name: </strong> ${escapeHtml(data.student.student.motherName)}`);
-                        $(".contactno").html(`<strong>Contact No: </strong> ${escapeHtml(data.student.student.mobile1)}`);
+                        $(".contactno").html(`<strong>Contact No: </strong> ${SgMask.mobileHtml(data.student.student.mobile1)}`);
 
                         $(".cmedium").html(`<strong>Medium: </strong> ${escapeHtml(data.student.medium.mediumName)}`);
                         $(".cgrade").html(`<strong>Class: </strong> ${escapeHtml(data.student.grade.gradeName)}`);

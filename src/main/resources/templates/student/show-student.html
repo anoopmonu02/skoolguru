@@ -205,7 +205,7 @@
                 <div class="k">Mobile 2</div>
                 <div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.mobile2)}"><span class="mask-text" data-field="mobile1" th:attr="data-full=${student.mobile2}">•••</span><button type="button" class="mask-toggle" title="Show"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${#strings.isEmpty(student.mobile2)}">Not provided</span></div>
               </div>
-              <div class="sd-field"><div class="k">Email</div><div class="v" th:text="${student.userEntity != null and !#strings.isEmpty(student.userEntity.email)} ? ${student.userEntity.email} : '—'">—</div></div>
+              <div class="sd-field"><div class="k">Email</div><div class="v"><span class="mask-cell" th:if="${student.userEntity != null and !#strings.isEmpty(student.userEntity.email)}"><span class="mask-text" data-field="email" th:attr="data-full=${sdm.email(student.userEntity.email)}">•••</span><button type="button" class="mask-toggle" title="Show" th:if="${sdm.canViewFull()}"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${!(student.userEntity != null and !#strings.isEmpty(student.userEntity.email))}">—</span></div></div>
             </div>
           </div>
 
@@ -272,14 +272,14 @@
               <div class="sd-field"><div class="k">IFSC Code</div><div class="v" th:classappend="${#strings.isEmpty(student.ifscCode)} ? 'empty' : ''" th:text="${!#strings.isEmpty(student.ifscCode)} ? ${student.ifscCode} : 'Not provided'">—</div></div>
               <div class="sd-field">
                 <div class="k">Account Number</div>
-                <div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.accountNo)}"><span class="mask-text" data-field="aadhar" th:attr="data-full=${student.accountNo}">•••</span><button type="button" class="mask-toggle" title="Show"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${#strings.isEmpty(student.accountNo)}">Not provided</span></div>
+                <div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.accountNo)}"><span class="mask-text" data-field="aadhar" th:attr="data-full=${sdm.account(student.accountNo)}">•••</span><button type="button" class="mask-toggle" title="Show" th:if="${sdm.canViewFull()}"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${#strings.isEmpty(student.accountNo)}">Not provided</span></div>
               </div>
               <div class="sd-field">
                 <div class="k">Aadhaar Number</div>
-                <div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.aadharNo)}"><span class="mask-text" data-field="aadhar" th:attr="data-full=${student.aadharNo}">•••</span><button type="button" class="mask-toggle" title="Show"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${#strings.isEmpty(student.aadharNo)}">Not provided</span></div>
+                <div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.aadharNo)}"><span class="mask-text" data-field="aadhar" th:attr="data-full=${sdm.aadhaar(student.aadharNo)}">•••</span><button type="button" class="mask-toggle" title="Show" th:if="${sdm.canViewFull()}"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${#strings.isEmpty(student.aadharNo)}">Not provided</span></div>
               </div>
-              <div class="sd-field"><div class="k">Apaar ID</div><div class="v" th:classappend="${#strings.isEmpty(student.apaarId)} ? 'empty' : ''" th:text="${!#strings.isEmpty(student.apaarId)} ? ${student.apaarId} : 'Not provided'">—</div></div>
-              <div class="sd-field"><div class="k">PEN Number</div><div class="v" th:classappend="${#strings.isEmpty(student.penNo)} ? 'empty' : ''" th:text="${!#strings.isEmpty(student.penNo)} ? ${student.penNo} : 'Not provided'">—</div></div>
+              <div class="sd-field"><div class="k">Apaar ID</div><div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.apaarId)}"><span class="mask-text" data-field="last4" th:attr="data-full=${sdm.apaar(student.apaarId)}">•••</span><button type="button" class="mask-toggle" title="Show" th:if="${sdm.canViewFull()}"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${!(!#strings.isEmpty(student.apaarId))}">Not provided</span></div></div>
+              <div class="sd-field"><div class="k">PEN Number</div><div class="v"><span class="mask-cell" th:if="${!#strings.isEmpty(student.penNo)}"><span class="mask-text" data-field="last4" th:attr="data-full=${sdm.pen(student.penNo)}">•••</span><button type="button" class="mask-toggle" title="Show" th:if="${sdm.canViewFull()}"><i class="bi bi-eye"></i></button></span><span class="empty" th:if="${!(!#strings.isEmpty(student.penNo))}">Not provided</span></div></div>
             </div>
           </div>
 
@@ -310,10 +310,26 @@
         return v.length <= 4 ? v : 'x'.repeat(v.length - 4) + v.slice(-4);
       };
 
+      const maskLast4 = function (raw) {
+        var v = String(raw || '');
+        if (v.indexOf('x') >= 0 || v.indexOf('•') >= 0) { return v; } // already masked by the server
+        return v.length <= 4 ? v : 'x'.repeat(v.length - 4) + v.slice(-4);
+      };
+      const maskEmail = function (raw) {
+        var v = String(raw || ''); var at = v.indexOf('@');
+        if (at <= 0 || v.indexOf('*') >= 0) { return v; }
+        var name = v.slice(0, at);
+        return name.slice(0, 2) + '***' + v.slice(at);
+      };
+
       $('.mask-text').each(function () {
         var $t = $(this);
         var full = $t.attr('data-full') || '';
-        var masked = $t.attr('data-field') === 'aadhar' ? maskAadhaar(full) : maskMobile(full);
+        var style = $t.attr('data-field');
+        var masked = style === 'aadhar' ? maskAadhaar(full)
+                   : style === 'email' ? maskEmail(full)
+                   : style === 'last4' ? maskLast4(full)
+                   : maskMobile(full);
         $t.attr('data-masked', masked).attr('data-revealed', 'false').text(masked);
       });
 

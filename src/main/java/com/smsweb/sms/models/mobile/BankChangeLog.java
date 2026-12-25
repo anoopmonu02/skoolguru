@@ -51,7 +51,9 @@ public class BankChangeLog {
     @JoinColumn(name = "new_bank_id")
     private Bank newBank;
 
+    @Convert(converter = com.smsweb.sms.services.security.SensitiveDataConverter.class) // encrypted in DB (see docs/deployment/sensitive-data-encryption.md)
     private String oldAccountNo;
+    @Convert(converter = com.smsweb.sms.services.security.SensitiveDataConverter.class) // encrypted in DB (see docs/deployment/sensitive-data-encryption.md)
     private String newAccountNo;
 
     private String oldBranchName;

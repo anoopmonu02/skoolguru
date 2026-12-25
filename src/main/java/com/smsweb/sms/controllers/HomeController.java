@@ -184,7 +184,7 @@ public class HomeController extends BaseController {
                 return true;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in HomeController.isSuperAdminLoggedIn", e);
         }
         return false;
     }
@@ -206,7 +206,7 @@ public class HomeController extends BaseController {
                 }
             }*/
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in HomeController.isSuperAdmin", e);
         }
         return false;
     }

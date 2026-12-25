@@ -628,6 +628,14 @@ button.logout-btn.dropdown-item { width: 100%; }
     transition: color var(--transition);
 }
 .mask-toggle:hover { color: var(--accent); }
+/* style.css pins every button inside .contact-update-btn to the right edge
+   (meant for the "update contact" button). Keep the eye next to the number. */
+.contact-update-btn .mask-toggle {
+    position: static;
+    right: auto;
+    top: auto;
+    transform: none;
+}
 
 /* Row action icons (View/Edit/Delete) - always visible (not hover-only; a
    data table's actions need to be discoverable/clickable without requiring

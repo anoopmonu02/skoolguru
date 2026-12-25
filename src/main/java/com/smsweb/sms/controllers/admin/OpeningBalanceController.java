@@ -108,6 +108,7 @@ public class OpeningBalanceController {
         return "admin/openingBalance";
     }
 
+    @com.smsweb.sms.services.audit.AuditMoney(action = "OPENING_BALANCE_SAVE")
     @PostMapping("/save")
     public String save(@RequestParam Long schoolId,
                        @RequestParam Long academicYearId,

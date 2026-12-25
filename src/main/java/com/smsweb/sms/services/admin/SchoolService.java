@@ -75,7 +75,7 @@ public class SchoolService {
             }
             school = saveSchoolData(school, fileNameOrSchoolCode, existingSchool);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SchoolService.saveSchool", e);
             throw new ObjectNotSaveException("Failed to save school", e);
         }
         //Save Image of school
@@ -143,7 +143,7 @@ public class SchoolService {
         }catch (DataIntegrityViolationException ed) {
             throw new UniqueConstraintsException("School Name: "+school.getSchoolName()+" already exists.", ed);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SchoolService.saveSchoolData", e);
             throw new ObjectNotSaveException("Failed to save school", e);
         }
     }

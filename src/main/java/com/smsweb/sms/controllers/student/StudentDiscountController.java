@@ -80,6 +80,7 @@ public class StudentDiscountController extends BaseController {
     }
 
     @CheckAccess(screen = "STUDENT_DISCOUNT_ASSIGN", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_ASSIGN", entity = com.smsweb.sms.models.student.StudentDiscount.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/assign-discount")
     public String saveStudentDiscount(@Valid @ModelAttribute("studentDiscount")StudentDiscount studentDiscount, BindingResult result, Model model, RedirectAttributes ra){
         log.info("Inside saveStudentDiscount");
@@ -149,6 +150,7 @@ public class StudentDiscountController extends BaseController {
     // auto-injected _csrf token - same fix already applied to Academic-Year
     // List's and Sibling Group List's delete.
     @CheckAccess(screen = "STUDENT_DISCOUNT_DELETE", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_REMOVE", entity = com.smsweb.sms.models.student.StudentDiscount.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/assign-discount/delete/{id}")
     public String deleteDiscount(@PathVariable("id")Long id, Model model, RedirectAttributes ra){
         log.info("Inside deleteDiscount");

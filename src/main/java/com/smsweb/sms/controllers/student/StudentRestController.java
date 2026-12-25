@@ -127,7 +127,7 @@ public class StudentRestController extends BaseController {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.downloadSRSampleFile", e);
             Map<String, String> errorResponse = new HashMap<>();
             errorResponse.put("error", e.getLocalizedMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
@@ -151,7 +151,7 @@ public class StudentRestController extends BaseController {
                 List<AcademicStudent> academicStudents = studentService.getAllStudentsByGrade(mediumId, gradeId, sectionId, academicYear.getId(), school.getId());
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.fetchStudentForSR", e);
         }
         return ResponseEntity.ok(null);
     }
@@ -194,7 +194,7 @@ public class StudentRestController extends BaseController {
                 }*/
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.validateExcelDataForSR", e);
         }
 
         return ResponseEntity.ok(dataMap);
@@ -211,7 +211,7 @@ public class StudentRestController extends BaseController {
             AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
             responseMsg = studentService.uploadSR(tableData, academicYear.getId(), school.getId());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.uploadSRData", e);
         }
         return ResponseEntity.ok(responseMsg);
     }
@@ -391,7 +391,7 @@ public class StudentRestController extends BaseController {
                 return ResponseEntity.ok(responseMsg);
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.saveStudentSRFromTable", e);
             return ResponseEntity.ok("error#####"+e.getLocalizedMessage());
         }
     }
@@ -420,7 +420,7 @@ public class StudentRestController extends BaseController {
             String responseMsg = academicStudentService.updateGradeSection(studentData, academicYear.getId(), school.getId());
             return ResponseEntity.ok(responseMsg);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.updateStudentGradeOrSection", e);
             return ResponseEntity.ok("error#####"+e.getLocalizedMessage());
         }
     }
@@ -447,7 +447,7 @@ public class StudentRestController extends BaseController {
                             academicAttendaceMap.put("academicStudentError", "No students found for the given criteria.");
                         }
                     }catch(Exception ee){
-                        ee.printStackTrace();
+                        log.error("Unexpected error in StudentRestController.getStudentsForAttendance", ee);
                     }
 
                 } else {
@@ -461,7 +461,7 @@ public class StudentRestController extends BaseController {
                 return ResponseEntity.badRequest().body(error);
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.getStudentsForAttendance", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("An unexpected error occurred: " + e.getMessage());
         }
@@ -606,7 +606,7 @@ public class StudentRestController extends BaseController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Request body is missing or invalid."));
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.getStudentAttendanceMonthDetail", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "An unexpected error occurred: " + e.getMessage()));
         }
@@ -646,7 +646,7 @@ public class StudentRestController extends BaseController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Request body is missing or invalid."));
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.editStudentAttendanceDay", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "An unexpected error occurred: " + e.getMessage()));
         }
@@ -684,7 +684,7 @@ public class StudentRestController extends BaseController {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.downloadAadharSampleFile", e);
             Map<String, String> errorResponse = new HashMap<>();
             errorResponse.put("error", e.getLocalizedMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
@@ -718,7 +718,7 @@ public class StudentRestController extends BaseController {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.validateExcelDataForAadhar", e);
         }
 
         return ResponseEntity.ok(dataMap);
@@ -735,7 +735,7 @@ public class StudentRestController extends BaseController {
             AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
             responseMsg = studentService.uploadAadhar(tableData, academicYear.getId(), school.getId());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.uploadAadharData", e);
         }
         return ResponseEntity.ok(responseMsg);
     }
@@ -760,7 +760,7 @@ public class StudentRestController extends BaseController {
                 return ResponseEntity.ok(responseMsg);
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.saveStudentAadharFromTable", e);
             return ResponseEntity.ok("error#####"+e.getLocalizedMessage());
         }
     }
@@ -780,7 +780,7 @@ public class StudentRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.getTotalStudentDetails", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -801,7 +801,7 @@ public class StudentRestController extends BaseController {
             }
         }catch(Exception e){
             receiptData.put("error","error#####"+e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.getTotalStudentDetailsByGrade", e);
         }
 
         return ResponseEntity.ok(receiptData);
@@ -885,7 +885,7 @@ public class StudentRestController extends BaseController {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.downloadSampleFileToEnterExamResult", e);
             Map<String, String> errorResponse = new HashMap<>();
             errorResponse.put("error", e.getLocalizedMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
@@ -921,7 +921,7 @@ public class StudentRestController extends BaseController {
             AcademicYear academicYear = resolveExamResultTargetYear(academicYearId, (AcademicYear)model.getAttribute("academicYear"), school);
             responseMsg = studentService.uploadExamResult(tableData, academicYear, school);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.uploadExamResultData", e);
         }
         return ResponseEntity.ok(responseMsg);
     }
@@ -964,7 +964,7 @@ public class StudentRestController extends BaseController {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.downloadCurrentExamResultFile", e);
             Map<String, String> errorResponse = new HashMap<>();
             errorResponse.put("error", e.getLocalizedMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
@@ -1000,7 +1000,7 @@ public class StudentRestController extends BaseController {
             List<Map<String, String>> tableData = (List<Map<String, String>>) payload.get("rows");
             responseMsg = studentService.bulkCorrectExamResult(tableData, academicYear, school, reason);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.bulkCorrectExamResultData", e);
             responseMsg = "error#####" + e.getLocalizedMessage();
         }
         return ResponseEntity.ok(responseMsg);
@@ -1059,7 +1059,7 @@ public class StudentRestController extends BaseController {
             }
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentRestController.getSelectedGradeStudentsExamResult", e);
             return ResponseEntity.ok(java.util.Map.of("empty", true, "message", "An error occurred: " + e.getMessage()));
         }
         //return ResponseEntity.ok(java.util.Map.of("empty", true, "message", "No result found for the given criteria."));

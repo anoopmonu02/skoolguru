@@ -179,7 +179,7 @@ public class FileHandleHelper {
                 fileName = "Success_no_image";
             }
         }catch(Exception ex){
-            ex.printStackTrace();
+            log.error("Unexpected error in FileHandleHelper.copyImageToGivenDirectory", ex);
             fileName = "Fail";
         }
         return fileName;
@@ -228,7 +228,7 @@ public class FileHandleHelper {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FileHandleHelper.checkValidImageFileAndSize", e);
             validFile = false;
         }
         return validFile;
@@ -266,7 +266,7 @@ public class FileHandleHelper {
                 fileName = "Success_no_image";
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FileHandleHelper.saveImage", e);
             fileName = "Failed to save the image: "+e.getLocalizedMessage();
         }
         return fileName;

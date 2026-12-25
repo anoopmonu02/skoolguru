@@ -104,26 +104,26 @@ public class SchoolController {
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
             model.addAttribute("error", ffe.getMessage());
-            ffe.printStackTrace();
+            log.error("Unexpected error in SchoolController.saveSchool", ffe);
             return "/admin/add-school";
         } catch(FileSizeLimitExceededException ffle){
             model.addAttribute("error", ffle.getMessage());
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
-            ffle.printStackTrace();
+            log.error("Unexpected error in SchoolController.saveSchool", ffle);
             return "/admin/add-school";
         } catch(UniqueConstraintsException ue){
             model.addAttribute("error", ue.getMessage());
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
-            ue.printStackTrace();
+            log.error("Unexpected error in SchoolController.saveSchool", ue);
             return "/admin/add-school";
         } catch(Exception ex){
             redirectAttribute.addFlashAttribute("error", "Error in saving school!");
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
             model.addAttribute("error", ex.getMessage());
-            ex.printStackTrace();
+            log.error("Unexpected error in SchoolController.saveSchool", ex);
             return "/admin/add-school";
         }
     }
@@ -163,26 +163,26 @@ public class SchoolController {
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
             model.addAttribute("error", ffe.getMessage());
-            ffe.printStackTrace();
+            log.error("Unexpected error in SchoolController.updateSchool", ffe);
             return "/admin/edit-school";
         } catch(FileSizeLimitExceededException ffle){
             model.addAttribute("error", ffle.getMessage());
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
-            ffle.printStackTrace();
+            log.error("Unexpected error in SchoolController.updateSchool", ffle);
             return "/admin/edit-school";
         } catch(UniqueConstraintsException ue){
             model.addAttribute("error", ue.getMessage());
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
-            ue.printStackTrace();
+            log.error("Unexpected error in SchoolController.updateSchool", ue);
             return "/admin/edit-school";
         } catch(Exception ex){
             redirectAttribute.addFlashAttribute("error", "Error in updating school!");
             model.addAttribute("provinces", schoolService.getAllProvinces());
             model.addAttribute("customer", schoolService.getAllCustomers());
             model.addAttribute("error", ex.getMessage());
-            ex.printStackTrace();
+            log.error("Unexpected error in SchoolController.updateSchool", ex);
             return "/admin/edit-school";
         }
     }

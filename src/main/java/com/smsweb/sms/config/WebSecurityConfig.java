@@ -41,6 +41,13 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 @EnableMethodSecurity
 public class WebSecurityConfig {
 
+    // off | report-only | enforce (CSP_MODE). Default report-only: nothing is blocked.
+    @org.springframework.beans.factory.annotation.Value("${app.security.csp.mode:report-only}")
+    private String cspModeSetting;
+
+    @org.springframework.beans.factory.annotation.Value("${server.servlet.context-path:}")
+    private String contextPath;
+
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
@@ -163,7 +170,32 @@ public class WebSecurityConfig {
                 //   CsrfTokenRequestAttributeHandler does a plain comparison: cookie == header.
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        // Browsers post Content-Security-Policy reports without a CSRF token.
+                        // The endpoint only writes a log line (see CspReportController).
+                        .ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults()
+                                .matcher(org.springframework.http.HttpMethod.POST, "/csp-report")))
+                // Browser security headers (Dec 2026). Spring Security already sends, by default:
+                // HSTS (on https requests only, 1 year, includeSubDomains), X-Content-Type-Options:
+                // nosniff, X-Frame-Options: DENY and no-cache headers for pages. Added here:
+                // Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy and a
+                // Content-Security-Policy that starts in REPORT-ONLY mode (blocks nothing, only
+                // reports what it would block) - see SecurityHeaders and CSP_MODE.
+                .headers(headers -> {
+                    headers.referrerPolicy(r -> r.policy(
+                            org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+                    headers.addHeaderWriter(new org.springframework.security.web.header.writers.StaticHeadersWriter(
+                            "Permissions-Policy", SecurityHeaders.PERMISSIONS_POLICY));
+                    headers.addHeaderWriter(new org.springframework.security.web.header.writers.StaticHeadersWriter(
+                            "Cross-Origin-Opener-Policy", "same-origin"));
+                    SecurityHeaders.CspMode cspMode = SecurityHeaders.CspMode.parse(cspModeSetting);
+                    if (cspMode != SecurityHeaders.CspMode.OFF) {
+                        headers.contentSecurityPolicy(csp -> {
+                            csp.policyDirectives(SecurityHeaders.contentSecurityPolicy(contextPath));
+                            if (cspMode == SecurityHeaders.CspMode.REPORT_ONLY) csp.reportOnly();
+                        });
+                    }
+                })
                 // Eagerly load the deferred CSRF token so the XSRF-TOKEN cookie is written
                 // on every response (not lazily). Without this, Firefox can miss the cookie
                 // on the very first page load and the first form POST silently fails CSRF.
@@ -180,6 +212,8 @@ public class WebSecurityConfig {
                         .requestMatchers("/auth/forgot-password", "/auth/reset-password").permitAll()
                         .requestMatchers("/login").permitAll()
                         .requestMatchers("/error", "/error/**").permitAll()
+                        // CSP violation reports (log only, size- and rate-limited)
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/csp-report").permitAll()
 
                         // Student-only portal (blocked from employee areas)
                         .requestMatchers("/student-portal/**").hasRole("STUDENT")

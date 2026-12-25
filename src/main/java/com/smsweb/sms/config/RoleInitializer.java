@@ -104,6 +104,13 @@ public class RoleInitializer {
                     "STUDENT_VIEW",
                     "View full student profile details");
 
+            // Server-side masking (Dec 2026): without VIEW here, Aadhaar, APAAR, bank account
+            // number and email are sent masked to the browser and exported masked.
+            // Admin / Super Admin always have it. See SensitiveDataMasker.
+            seed(screenRepo, "Student", "View Sensitive Student Data",
+                    com.smsweb.sms.services.security.SensitiveDataMasker.SCREEN_KEY,
+                    "See and export full Aadhaar, APAAR ID, bank account number and email (otherwise shown and exported masked)");
+
             // Soft-delete (deactivate) a student
             seed(screenRepo, "Student", "Delete Student",
                     "STUDENT_DELETE",

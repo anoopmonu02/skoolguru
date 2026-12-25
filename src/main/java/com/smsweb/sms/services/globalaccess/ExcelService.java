@@ -105,7 +105,7 @@ public class ExcelService {
             responseMap.put("filecreated", excelFile);
             return responseMap;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.downloadSampleSRExcel", e);
             responseMap.put("error", e.getLocalizedMessage());
             return responseMap;
         }
@@ -157,7 +157,7 @@ public class ExcelService {
             responseMap.put("filecreated", excelFile);
             return responseMap;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.downloadCurrentExamResultExcel", e);
             responseMap.put("error", e.getLocalizedMessage());
             return responseMap;
         }
@@ -195,7 +195,7 @@ public class ExcelService {
             return validatedData;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.checkAndValidateSRData", e);
             childData.put(e.getLocalizedMessage(), null);
             validatedData.put("error", childData);
             return validatedData;
@@ -258,7 +258,7 @@ public class ExcelService {
             }
             return validatedData;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.readSRExcelDataAndValidate", e);
         }
         return validatedData;
     }
@@ -310,7 +310,7 @@ public class ExcelService {
             responseMap.put("filecreated", excelFile);
             return responseMap;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.downloadSampleAadharExcel", e);
             responseMap.put("error", e.getLocalizedMessage());
             return responseMap;
         }
@@ -348,7 +348,7 @@ public class ExcelService {
             return validatedData;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.checkAndValidateAadharData", e);
             childData.put(e.getLocalizedMessage(), null);
             validatedData.put("error", childData);
             return validatedData;
@@ -566,7 +566,7 @@ public class ExcelService {
             return result;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.checkAndValidateExamResultData", e);
             result.put("error", e.getLocalizedMessage());
             return result;
         }
@@ -760,7 +760,7 @@ public class ExcelService {
             return result;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelService.checkAndClassifyBulkCorrectionData", e);
             result.put("error", e.getLocalizedMessage());
             return result;
         }

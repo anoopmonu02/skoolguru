@@ -12,29 +12,23 @@
     <div class="row mt-2 ">
       <div class="col-md-12">
 
-        <div class="card-header fs-3">Fee Receipt (New Layout) <span th:if="${studentError == null}"> - [[${student.student.studentName}]]</span></div>
+        <div class="card-header fs-3">Fee Receipt <span th:if="${studentError == null}"> - [[${student.student.studentName}]]</span></div>
         <div th:if="${studentError!=null}">
           <div th:replace="~{components/ui :: empty-state('No Student found.', 'bi-inbox')}"></div>
         </div>
         <hr/>
-        <div class="row">
-            <div class="col-md-3">
-                <div class="d-flex gap-2" role="group" aria-label="Receipt actions">
-                    <button class="btn btn-success" id="printreceipt" data-div-id="contentToExport" title="Print" aria-label="Print"><i class="bi bi-printer-fill"></i></button>
-                    <button class="btn btn-danger" id="downloadreceiptpdf" data-div-id="contentToExport" title="Download PDF" aria-label="Download PDF"><i class="bi bi-file-earmark-pdf"></i></button>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <a class="btn btn-outline-secondary btn-sm" th:href="@{/fees/fee-submit-form-neo}"><i class="bi bi-arrow-left"></i> Back to Fee Submission</a>
-            </div>
-
-        </div>
-
-
-        <div class="row mt-4">
-            <div class="col-sm-8">
-                <div class="card">
-                    <h5 class="card-header">Fee Receipt</h5>
+        <div class="row mt-3 justify-content-center">
+            <div class="col-xl-8 col-lg-10 col-12">
+                <div class="card rn-panel">
+                    <div class="card-header rn-panel-hd d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex gap-2" role="group" aria-label="Receipt actions">
+                            <button class="btn btn-success" id="printreceipt" data-div-id="contentToExport" title="Print" aria-label="Print"><i class="bi bi-printer-fill"></i></button>
+                            <button class="btn btn-danger" id="downloadreceiptpdf" data-div-id="contentToExport" title="Download PDF" aria-label="Download PDF"><i class="bi bi-file-earmark-pdf"></i></button>
+                        </div>
+                        <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-3" th:href="@{/fees/fee-submit-form-neo}">
+                            <i class="bi bi-arrow-left"></i><span>Back to Fee Submission</span>
+                        </a>
+                    </div>
                     <div class="card-body" id="contentToExport">
                         <input type="hidden" id="feeid" th:value="${feeSubmission.id}">
 
@@ -128,7 +122,6 @@
                     </div>
                 </div>
             </div>
-            <div class="col-sm-4"></div>
         </div>
         <div class="mb-5"></div>
       </div>
@@ -136,6 +129,8 @@
   </div>
 
   <style>
+    .rn-panel { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,.06); }
+    .rn-panel-hd { background: var(--card-bg, #fff); padding: 12px 16px; }
     /* Scoped to #contentToExport, not a wrapper class - deliberate. This is the
        exact element SmsPrintUtils.printElement() (via printThis.js) clones into
        the print iframe, and printThis's clone carries the element's OWN id/class

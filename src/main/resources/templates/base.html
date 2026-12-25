@@ -215,6 +215,7 @@
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_EXAM_DATE:VIEW" th:href="@{'/admin/examinations-date'}"><i class="bi bi-dot"></i><span>Examination Date</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_FAMILY_MAPPING:VIEW" th:href="@{/admin/family-mapping}"><i class="bi bi-dot"></i><span>Family Mapping</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_DATA_HEALTH:VIEW" th:href="@{/admin/data-health}"><i class="bi bi-dot"></i><span>Data Health</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" class="sidebar-item"><a class="sidebar-link" th:href="@{/admin/audit-log}"><i class="bi bi-dot"></i><span>Audit Log</span></a></li>
                         <li class="sidebar-item"><hr class="sidebar-divider"></li>
                         <li sec:authorize="hasRole('ROLE_SUPERADMIN')" class="sidebar-item">
                             <a class="sidebar-link" th:href="@{/admin/family-migration}">
@@ -563,11 +564,13 @@
 <th:block th:if="${page == 'datatable'}">
     <script th:src="@{/js/script.js}"></script>  <!-- LAST: needs Bootstrap + jQuery ready -->
     <script th:src="@{/js/sg-dialogs.js}"></script>
+    <script th:src="@{/js/sg-mask.js}"></script>
 </th:block>
 
 <th:block th:unless="${page == 'datatable'}">
     <script th:src="@{/js/script.js}"></script>  <!-- LAST: needs Bootstrap + jQuery ready -->
     <script th:src="@{/js/sg-dialogs.js}"></script>
+    <script th:src="@{/js/sg-mask.js}"></script>
 </th:block>
 
 <!-- All sidebar/UI logic is in script.js -->
