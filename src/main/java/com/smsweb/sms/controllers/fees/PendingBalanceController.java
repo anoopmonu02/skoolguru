@@ -133,6 +133,7 @@ public class PendingBalanceController extends BaseController {
     // ── POST: save balance payment ─────────────────────────────────────────────
 
     @CheckAccess(screen = "PENDING_BALANCE_SUBMIT", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "BALANCE_PAYMENT", entity = com.smsweb.sms.models.fees.FeeSubmission.class)
     @PostMapping("/collect-balance-save")
     public String saveCollectBalance(HttpServletRequest request,
                                      RedirectAttributes redirectAttributes,
@@ -150,6 +151,7 @@ public class PendingBalanceController extends BaseController {
         }
 
         Long feeSubmissionId = (Long) result.get("feeSubmissionId");
+        com.smsweb.sms.services.audit.AuditContext.entityId(feeSubmissionId); // audit log: the receipt just created
         redirectAttributes.addFlashAttribute("success",
                 "Balance payment saved for " + result.get("studentName") + ".");
         // Encoded id in the URL (same Hashids codec as /fees/receipt-print-neo/{id}), so the

@@ -53,10 +53,22 @@
     /* Student+Academic card / side "quick view" table — two-column row, same
        shape as the Fee Submission Neo / Collect Balance info grids. Below
        900px it stacks, same as those pages. */
-    .fr-infogrid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px; align-items:stretch; }
+    .fr-infogrid{ display:grid; grid-template-columns:minmax(340px,5fr) 7fr; gap:14px; margin-bottom:20px; align-items:stretch; }
     @media (max-width:900px){ .fr-infogrid{ grid-template-columns:1fr; } }
 
-    .fr-combocard{ display:flex; gap:16px; height:100%; padding:18px 20px; box-sizing:border-box; }
+    .fr-combocard{ display:flex; flex-direction:column; gap:14px; height:100%; padding:18px 20px; box-sizing:border-box; }
+    .fr-combo-top{ display:flex; gap:16px; }
+    /* Summary strip: pinned to the card's bottom (margin-top:auto) so when the
+       receipts table beside it is taller, the extra height sits above this
+       strip instead of as blank space under it. */
+    .fr-stats{ margin-top:auto; display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--border-color); border-radius:10px; background:var(--body-bg); overflow:hidden; }
+    .fr-stat{ padding:9px 10px; min-width:0; }
+    .fr-stat + .fr-stat{ border-left:1px solid var(--border-color); }
+    .fr-stat-k{ font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); white-space:nowrap; }
+    .fr-stat-v{ font-size:.88rem; font-weight:700; color:var(--text-primary); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+    .fr-stat-v.fr-due{ color:#dc2626; }
+    .fr-stat-v.fr-clear{ color:#16a34a; }
+    @media (max-width:520px){ .fr-stats{ grid-template-columns:repeat(2,1fr); } .fr-stat:nth-child(3){ border-left:none; } .fr-stat:nth-child(n+3){ border-top:1px solid var(--border-color); } }
     .fr-combo-left{ flex:1; min-width:0; }
     .fr-combo-namerow{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
     .fr-combo-namerow .studname{ font-size:1rem; font-family:"Outfit", sans-serif; color:var(--text-primary); }
@@ -89,7 +101,7 @@
        bottom instead of the scroll area filling the card. */
     .fr-sidetable-card{ display:flex; flex-direction:column; height:100%; overflow:hidden; }
     .fr-sidetable-scroll{ flex:1; min-height:0; max-height:280px; overflow:auto; }
-    .fr-sidetable-scroll table{ width:100%; min-width:640px; margin:0; font-size:.78rem; }
+    .fr-sidetable-scroll table{ width:100%; min-width:560px; margin:0; font-size:.78rem; }
     .fr-sidetable-scroll th{ position:sticky; top:0; background:var(--body-bg); color:var(--text-muted); font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:8px 12px; border:none; white-space:nowrap; z-index:1; }
     .fr-sidetable-scroll td{ padding:8px 12px; border-top:1px solid var(--border-color); vertical-align:middle; }
     .fr-sidetable-scroll tbody tr:hover{ background:var(--accent-light); }
@@ -179,9 +191,20 @@
                   <div class="da-search-results search-result"></div>
               </div>
 
+                  <!-- Mid Session Migration: fees already paid at the previous branch (hidden unless the student was migrated) -->
+                  <div id="prevBranchBanner" class="alert alert-info d-none py-2 mb-3" role="status">
+                      <div class="d-flex align-items-center gap-2">
+                          <i class="bi bi-lock-fill fs-5"></i>
+                          <div>
+                              <div class="fw-semibold" id="prevBranchText"></div>
+                              <div class="small text-muted" id="prevBranchMonths"></div>
+                          </div>
+                      </div>
+                  </div>
               <!--Student+Academic (with photo) / side "quick view" table — two-card row, same "neo" pattern as fees/feesubmitform-neo.html-->
               <div class="fr-infogrid">
                   <div class="fr-card fr-combocard">
+                    <div class="fr-combo-top">
                       <div class="fr-combo-left">
                           <div class="fr-combo-namerow">
                               <span class="stu-avatar" id="studentAvatar"></span>
@@ -206,18 +229,15 @@
                           <img id="studentPhoto" class="fr-combo-photo-img" style="display:none;" alt="Student photo">
                           <div id="studentPhotoFallback" class="fr-combo-photo-fallback"><i class="bi bi-person"></i></div>
                       </div>
+                    </div>
+                    <div class="fr-stats" aria-label="Fee summary">
+                        <div class="fr-stat"><div class="fr-stat-k">Receipts</div><div class="fr-stat-v" id="frStatCount">&mdash;</div></div>
+                        <div class="fr-stat"><div class="fr-stat-k">Total Paid</div><div class="fr-stat-v" id="frStatPaid">&mdash;</div></div>
+                        <div class="fr-stat"><div class="fr-stat-k">Last Paid</div><div class="fr-stat-v" id="frStatLast">&mdash;</div></div>
+                        <div class="fr-stat"><div class="fr-stat-k">Balance</div><div class="fr-stat-v" id="frStatBal">&mdash;</div></div>
+                    </div>
                   </div>
 
-                  <!-- Mid Session Migration: fees already paid at the previous branch (hidden unless the student was migrated) -->
-                  <div id="prevBranchBanner" class="alert alert-info d-none py-2 mb-3" role="status">
-                      <div class="d-flex align-items-center gap-2">
-                          <i class="bi bi-lock-fill fs-5"></i>
-                          <div>
-                              <div class="fw-semibold" id="prevBranchText"></div>
-                              <div class="small text-muted" id="prevBranchMonths"></div>
-                          </div>
-                      </div>
-                  </div>
                   <!--Side quick-view table — same rows as the full "Fee Detail(s)" table below,
                       just scrollable so the empty space beside the info card is put to use. The
                       full table below stays as-is for now.-->
@@ -389,6 +409,7 @@
             $('#dispReceiptPlaceholder').show();
             _frCurrentReceiptNo = 'receipt';
             showPreviousBranchBanner(null);
+            frSetStats(null);
             let url = `${contextPath}getStudentFeeDetails/${id}`;
             fetch(url).then(response => {
                 return response.json();
@@ -417,6 +438,28 @@
       // Builds one <tr> and appends it to both the full table below and the
       // scrollable "quick view" table beside the info card — same data, same
       // Action handler either way, just two places to click it from.
+      // Summary strip under the student card: receipt count, total paid,
+      // date of the latest receipt and the balance left on it. null = reset.
+      function frSetStats(list){
+          const rupee = n => '\u20B9 ' + Number(n || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          if(!list){
+              $('#frStatCount,#frStatPaid,#frStatLast,#frStatBal').html('&mdash;').removeClass('fr-due fr-clear');
+              return;
+          }
+          let paid = 0, latest = null;
+          list.forEach(v => {
+              paid += parseFloat(v.paidAmount) || 0;
+              const t = new Date(v.feeSubmissionDate).getTime();
+              if(latest === null || (!isNaN(t) && t >= latest.t)) latest = {t: t, v: v};
+          });
+          $('#frStatCount').text(list.length);
+          $('#frStatPaid').text(rupee(paid));
+          $('#frStatLast').text(latest ? formatDate(latest.v.feeSubmissionDate) : '\u2014');
+          const bal = latest ? (parseFloat(latest.v.balanceAmount) || 0) : 0;
+          $('#frStatBal').text(latest ? rupee(bal) : '\u2014').removeClass('fr-due fr-clear')
+              .addClass(latest ? (bal > 0 ? 'fr-due' : 'fr-clear') : '');
+      }
+
       function setFeeDetails(data){
           for(let i=0;i<data.length;i++){
               let value = data[i];
@@ -437,6 +480,7 @@
               $('#feetable > tbody').append(rowHtml);
               $('#feetableSide > tbody').append(rowHtml);
           }
+          frSetStats(data);
           if(data.length === 0){
               $('#feetableSide > tbody').append('<tr><td colspan="7" class="fr-sidetable-empty">No fee submissions yet.</td></tr>');
           }
@@ -515,7 +559,7 @@
               $(".studname1").html(`&middot; ${escapeHtml(data.student.student.studentName)}`);
               $(".fname").html(`${escapeHtml(data.student.student.fatherName)}`);
               $(".mname").html(`${escapeHtml(data.student.student.motherName)}`);
-              $(".contactno").html(`${escapeHtml(data.student.student.mobile1)}`);
+              $(".contactno").html(SgMask.mobileHtml(data.student.student.mobile1));
 
               $(".cmedium").html(`${escapeHtml(data.student.medium.mediumName)}`);
               $(".cgrade").html(`${escapeHtml(data.student.grade.gradeName)}`);
@@ -527,6 +571,7 @@
               _frShowStudentPhoto(data.student.student.pic);
           } else{
               $('#studentAvatar').text('').css({background:'', color:''});
+              frSetStats(null);
               _frShowStudentPhoto(null);
               $(".studname").html(``);
               $(".studname1").html(``);

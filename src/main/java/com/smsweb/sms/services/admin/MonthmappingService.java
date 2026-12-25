@@ -42,7 +42,7 @@ public class MonthmappingService {
             return monthmappingRepository.findMonthDifference(academicYear_id, school_id, monnm, subdt);
         } catch (Exception e) {
             // Handle exception, e.g., log it and return a default value or throw a custom exception
-            e.printStackTrace();
+            log.error("Unexpected error in MonthmappingService.monthDifference", e);
             return 0; // or another default value
         }
     }
@@ -53,7 +53,7 @@ public class MonthmappingService {
             return monthmappingRepository.currentFeeDateDifference(feeDate, subDate);
         } catch (Exception e) {
             // Handle exception, e.g., log it and return a default value or throw a custom exception
-            e.printStackTrace();
+            log.error("Unexpected error in MonthmappingService.currentDateDifference", e);
             return 0; // or another default value
         }
     }
@@ -64,7 +64,7 @@ public class MonthmappingService {
             return monthmappingRepository.firstMonthDifference(feeDate, subDate);
         } catch (Exception e) {
             // Handle exception, e.g., log it and return a default value or throw a custom exception
-            e.printStackTrace();
+            log.error("Unexpected error in MonthmappingService.firstMonthDifference", e);
             return 0; // or another default value
         }
     }
@@ -75,7 +75,7 @@ public class MonthmappingService {
             return monthmappingRepository.findMonthDifferenceToNullify(academicYear_id, school_id, monnm);
         } catch (Exception e) {
             // Handle exception, e.g., log it and return a default value or throw a custom exception
-            e.printStackTrace();
+            log.error("Unexpected error in MonthmappingService.findMonthDifferenceToNullify", e);
             return 0; // or another default value
         }
     }
@@ -102,7 +102,7 @@ public class MonthmappingService {
             }
         }catch(Exception e){
             msg = "fail";
-            e.printStackTrace();
+            log.error("Unexpected error in MonthmappingService.save", e);
             throw new RuntimeException("Error in generating month-mapping: "+e.getMessage());
         }
         return msg;
@@ -129,7 +129,7 @@ public class MonthmappingService {
                 flag = true;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in MonthmappingService.deleteExistingMapping", e);
             flag = false;
         }
         return flag;

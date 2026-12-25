@@ -198,12 +198,12 @@ public class GlobalController extends BaseController {
             academicyearService.save(academicYear);
             ra.addFlashAttribute("success", "Academic year - " + academicYear.getSessionFormat() + " saved successfully.");
         } catch (DataIntegrityViolationException de) {
-            de.printStackTrace();
+            log.error("Unexpected error in GlobalController.saveAcademicYear", de);
             model.addAttribute("error", "Duplicate entry '" + academicYear.getSessionFormat() + "' for Academic Year.");
             model.addAttribute("schools", schoolService.getAllSchools());
             return "admin/add-academicyear";
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.saveAcademicYear", e);
             model.addAttribute("error", e.getMessage());
             model.addAttribute("schools", schoolService.getAllSchools());
             return "admin/add-academicyear";
@@ -286,12 +286,12 @@ public class GlobalController extends BaseController {
             academicyearService.save(academicYear);
             ra.addFlashAttribute("success","Academic year - "+academicYear.getSessionFormat()+ " Updated successfully.");
         }catch(DataIntegrityViolationException de){
-            de.printStackTrace();
+            log.error("Unexpected error in GlobalController.updateAcademicYear", de);
             model.addAttribute("error", "Duplicate entry '"+ academicYear.getSessionFormat() +"' for Academic-Year.");
             model.addAttribute("schools", schoolService.getAllSchools());
             return "admin/edit-academicyear";
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.updateAcademicYear", e);
             model.addAttribute("error", e.getMessage());
             model.addAttribute("schools", schoolService.getAllSchools());
             return "admin/edit-academicyear";
@@ -397,13 +397,13 @@ public class GlobalController extends BaseController {
             model.addAttribute("months", months);
             model.addAttribute("monthMapping", new MonthMapping());
             model.addAttribute("error","Error in saving: "+re.getMessage());
-            re.printStackTrace();
+            log.error("Unexpected error in GlobalController.saveMonthMapping", re);
             return "admin/add-month-mapping";
         }catch(Exception e){
             model.addAttribute("months", months);
             model.addAttribute("monthMapping", new MonthMapping());
             model.addAttribute("error","Error in saving: "+e.getMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.saveMonthMapping", e);
             return "admin/add-month-mapping";
         }
 
@@ -439,6 +439,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEEDATE", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_DATE_SAVE", entity = com.smsweb.sms.models.admin.FeeDate.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/feedate")
     public String save(@Valid @ModelAttribute("feedate")FeeDate feedate, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside save");
@@ -463,17 +464,17 @@ public class GlobalController extends BaseController {
         }catch(DataIntegrityViolationException de){
             model.addAttribute("error", "Duplicate entry for "+feedate.getMonthMaster().getMonthName());
             model.addAttribute("months", monthMasterService.getAllMonths());
-            de.printStackTrace();
+            log.error("Unexpected error in GlobalController.save", de);
             return "admin/add-feedate";
         }catch(UniqueConstraintsException de){
             model.addAttribute("error", "Duplicate entry for "+feedate.getMonthMaster().getMonthName()+". "+de.getLocalizedMessage());
             model.addAttribute("months", monthMasterService.getAllMonths());
-            de.printStackTrace();
+            log.error("Unexpected error in GlobalController.save", de);
             return "admin/add-feedate";
         }catch(Exception e){
             model.addAttribute("error", "Error in saving: "+e.getLocalizedMessage());
             model.addAttribute("months", monthMasterService.getAllMonths());
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.save", e);
             return "admin/add-feedate";
         }
         return "redirect:/admin/feedate";
@@ -487,6 +488,7 @@ public class GlobalController extends BaseController {
     // already POST, so it was already CSRF-safe; this change is about UI
     // consistency, not a new security fix.
     @CheckAccess(screen = "ADMIN_FEEDATE", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_DATE_DELETE", entity = com.smsweb.sms.models.admin.FeeDate.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/feedate/delete/{id}")
     public String deleteFeeDate(@PathVariable("id")Long id, RedirectAttributes redirectAttributes){
         log.info("Inside deleteFeeDate");
@@ -528,6 +530,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FINE", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FINE_SAVE", entity = com.smsweb.sms.models.admin.Fine.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/fine")
     public String saveFineData(@Valid @ModelAttribute("fine")Fine fine, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside saveFineData");
@@ -569,12 +572,12 @@ public class GlobalController extends BaseController {
         }catch(DataIntegrityViolationException de){
             model.addAttribute("error","Duplicate entry for "+fine.getFinehead().getFineHeadName());
             model.addAttribute("fineheads", fineheadService.getAllFineHeads());
-            de.printStackTrace();
+            log.error("Unexpected error in GlobalController.saveFineData", de);
             return "admin/add-fine";
         }catch(Exception e){
             model.addAttribute("error", "Error in saving: "+e.getLocalizedMessage());
             model.addAttribute("fineheads", fineheadService.getAllFineHeads());
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.saveFineData", e);
             return "admin/add-fine";
         }
         return "redirect:/admin/fine";
@@ -599,6 +602,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FINE", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FINE_DELETE", entity = com.smsweb.sms.models.admin.Fine.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/fine/delete/{id}")
     public String deleteFineDate(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteFineDate");
@@ -697,7 +701,7 @@ public class GlobalController extends BaseController {
             }
             responseMap.put("success", finalMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.getAllFeeData", e);
             responseMap.put("error", new HashMap<>());
         }
         log.debug("getFeeClassMapData result keys={}", responseMap.keySet());
@@ -705,6 +709,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEE_CLASS", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_STRUCTURE_CREATE", defaultReason = "Bulk create of fee structure by staff (rows in request values)")
     @PostMapping("/fee-class")
     public String saveFeeClassMappings(@ModelAttribute FeeClassMapWrapper feeClassMapWrapper, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside saveFeeClassMappings");
@@ -785,6 +790,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEE_CLASS", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_STRUCTURE_EDIT", entity = com.smsweb.sms.models.admin.FeeClassMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/edit-fee-class")
     public String updateFeeClassMap(@Valid @ModelAttribute("feeclassmap")FeeClassMap feeClassMap, BindingResult result, Model model, RedirectAttributes ra){
         log.info("Inside updateFeeClassMap");
@@ -818,7 +824,7 @@ public class GlobalController extends BaseController {
             feeclassmapService.save(existing);
             ra.addFlashAttribute("info", "Fee-Class mapping updated for Grade: "+existing.getGrade().getGradeName());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.updateFeeClassMap", e);
             model.addAttribute("error","Error: "+e.getLocalizedMessage());
             model.addAttribute("mediums", mediumService.getAllMediums());
             return "admin/edit-feeclassmap";
@@ -827,6 +833,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEE_CLASS", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_STRUCTURE_DELETE", entity = com.smsweb.sms.models.admin.FeeClassMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/fee-class/delete/{id}")
     public String deleteFeeClassMap(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteFeeClassMap");
@@ -937,6 +944,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEE_MONTH", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_MONTH_CREATE", defaultReason = "Bulk create of fee month mapping by staff (rows in request values)")
     @PostMapping("/fee-month")
     public String saveFeeMonthMappings(@ModelAttribute FeeMonthMapWrapper feeMonthMapWrapper, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside saveFeeMonthMappings");
@@ -1011,6 +1019,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEE_MONTH", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_MONTH_EDIT", entity = com.smsweb.sms.models.admin.FeeMonthMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/edit-fee-month")
     public String updateFeeMonthMap(@Valid @ModelAttribute("feemonthmap")FeeMonthMap feeMonthMap, BindingResult result, Model model, RedirectAttributes ra){
         log.info("Inside updateFeeMonthMap");
@@ -1038,7 +1047,7 @@ public class GlobalController extends BaseController {
             feemonthmapService.saveFeeMonth(existing);
             ra.addFlashAttribute("info", "Fee-Month mapping updated for Fee: "+existing.getFeehead().getFeeHeadName());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.updateFeeMonthMap", e);
             model.addAttribute("error","Error: "+e.getLocalizedMessage());
             return "admin/edit-feemonthmap";
         }
@@ -1046,6 +1055,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FEE_MONTH", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_MONTH_DELETE", entity = com.smsweb.sms.models.admin.FeeMonthMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/fee-month/delete/{id}")
     public String deleteFeeMonthMap(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteFeeMonthMap");
@@ -1149,6 +1159,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_DISCOUNT_CLASS", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_STRUCTURE_CREATE", defaultReason = "Bulk create of discount structure by staff (rows in request values)")
     @PostMapping("/discount-class")
     public String saveDiscountClassMappings(@ModelAttribute DiscountClassMapWrapper discountClassMapWrapper, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside saveDiscountClassMappings");
@@ -1229,6 +1240,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_DISCOUNT_CLASS", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_STRUCTURE_EDIT", entity = com.smsweb.sms.models.admin.DiscountClassMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/edit-discount-class")
     public String updateDiscountClassMap(@Valid @ModelAttribute("discountclassmap")DiscountClassMap discountClassMap, BindingResult result, Model model, RedirectAttributes ra){
         log.info("Inside updateDiscountClassMap");
@@ -1259,7 +1271,7 @@ public class GlobalController extends BaseController {
             discountclassmapService.save(existing);
             ra.addFlashAttribute("info", "Discount-Class mapping updated for Grade: "+existing.getGrade().getGradeName());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.updateDiscountClassMap", e);
             model.addAttribute("error","Error: "+e.getLocalizedMessage());
             model.addAttribute("mediums", mediumService.getAllMediums());
             return "admin/edit-discountclassmap";
@@ -1268,6 +1280,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_DISCOUNT_CLASS", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_STRUCTURE_DELETE", entity = com.smsweb.sms.models.admin.DiscountClassMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/discount-class/delete/{id}")
     public String deleteDiscountClassMap(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteDiscountClassMap");
@@ -1378,6 +1391,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_DISCOUNT_MONTH", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_MONTH_CREATE", defaultReason = "Bulk create of discount month mapping by staff (rows in request values)")
     @PostMapping("/discount-month")
     public String saveDiscountMonthMappings(@ModelAttribute DiscountMonthMapWrapper discountMonthMapWrapper, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside saveDiscountMonthMappings");
@@ -1453,6 +1467,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_DISCOUNT_MONTH", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_MONTH_EDIT", entity = com.smsweb.sms.models.admin.DiscountMonthMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/edit-discount-month")
     public String updateDiscountMonthMap(@Valid @ModelAttribute("discountmonthmap")DiscountMonthMap discountMonthMap, BindingResult result, Model model, RedirectAttributes ra){
         log.info("Inside updateDiscountMonthMap");
@@ -1480,7 +1495,7 @@ public class GlobalController extends BaseController {
             discountmonthmapService.saveDiscountMonth(existing);
             ra.addFlashAttribute("info", "Discount-Month mapping updated for Fee: "+existing.getDiscounthead().getDiscountName());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.updateDiscountMonthMap", e);
             model.addAttribute("error","Error: "+e.getLocalizedMessage());
             return "admin/edit-discountmonthmap";
         }
@@ -1488,6 +1503,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_DISCOUNT_MONTH", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_MONTH_DELETE", entity = com.smsweb.sms.models.admin.DiscountMonthMap.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/discount-month/delete/{id}")
     public String deleteDiscountMonthMap(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteDiscountMonthMap");
@@ -1546,6 +1562,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FULL_PAYMENT", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FULL_PAYMENT_SAVE", entity = com.smsweb.sms.models.admin.FullPayment.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID)
     @PostMapping("/full-payment-discount")
     public String saveFullPayment(@Valid @ModelAttribute("fullpayment") FullPayment fullPayment, BindingResult result, Model model, RedirectAttributes ra){
         log.info("Inside saveFullPayment");
@@ -1617,6 +1634,7 @@ public class GlobalController extends BaseController {
     }
 
     @CheckAccess(screen = "ADMIN_FULL_PAYMENT", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FULL_PAYMENT_DELETE", entity = com.smsweb.sms.models.admin.FullPayment.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/full-payment-discount/delete/{id}")
     public String deleteFullPaymentMap(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteFullPaymentMap");
@@ -1840,7 +1858,7 @@ public class GlobalController extends BaseController {
                 return true;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.isSuperAdminLoggedIn", e);
         }
         return false;
     }
@@ -1855,7 +1873,7 @@ public class GlobalController extends BaseController {
             }
             return false;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in GlobalController.isAdminLogin", e);
         }
         return false;
     }

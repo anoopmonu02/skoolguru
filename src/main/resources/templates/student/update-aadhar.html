@@ -664,6 +664,11 @@
         + '<tbody>';
       studentData.forEach(function(student, idx) {
         let srno = student.student.aadharNo ? student.student.aadharNo.trim() : '';
+        // Masked for users without "View Sensitive Student Data": show it as a hint only;
+        // an empty box then means "keep the saved number" (server side, uploadAadharFromTable).
+        let srMasked = /[X*]/.test(srno);
+        let srHint = srMasked ? srno + ' (type to replace)' : '';
+        if (srMasked) srno = '';
         let name = student.student.studentName || '';
         // classSrNo comes back at the top level of each getStudentsForSR
         // item (a sibling of uuid/student, see StudentService.
@@ -686,7 +691,7 @@
                       <td>${escHtml(student.student.motherName)}</td>
                       <td>${maskedCell(student.student.mobile1, maskMobile)}</td>
                       <td>
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="12" id="sr_${student.uuid}" name="sr_${student.uuid}" value="${escHtml(srno)}" class="form-control aadhar-input"/>
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="12" id="sr_${student.uuid}" name="sr_${student.uuid}" value="${escHtml(srno)}" placeholder="${escHtml(srHint)}" class="form-control aadhar-input"/>
                       </td>
                    </tr>`;
 

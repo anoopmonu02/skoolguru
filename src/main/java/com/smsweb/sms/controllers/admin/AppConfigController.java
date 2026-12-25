@@ -84,6 +84,7 @@ public class AppConfigController {
         return "admin/appConfig";
     }
 
+    @com.smsweb.sms.services.audit.AuditMoney(action = "SIBLING_DISCOUNT_SETTING")
     @PostMapping("/discount/sibling-allowed")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> setSiblingDiscountAllowed(@RequestParam("value") String value, HttpSession session) {

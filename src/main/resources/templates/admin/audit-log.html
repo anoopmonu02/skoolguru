@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>UAIC - Audit Log</title>
+</head>
+<body>
+<section>
+
+    <style>
+        .al-panel { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+                    box-shadow: var(--shadow-xs); padding: 16px 20px; margin-bottom: 18px; }
+        .al-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .al-field { display: flex; flex-direction: column; min-width: 150px; }
+        .al-field label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;
+                          letter-spacing: .04em; margin-bottom: 5px; }
+        .al-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+        .al-chip { border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary);
+                   border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all .15s; }
+        .al-chip:hover { border-color: var(--accent); color: var(--accent); }
+        .al-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .al-range-note { font-size: 12px; color: var(--text-muted); margin-left: auto; align-self: center; }
+
+        .al-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .al-card { position: relative; display: flex; gap: 12px; align-items: center; text-align: left; width: 100%;
+                   background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+                   box-shadow: var(--shadow-xs); padding: 14px 16px; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
+        .al-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15, 23, 42, .08); border-color: var(--al-c); }
+        .al-card.active { border-color: var(--al-c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--al-c) 22%, transparent); }
+        .al-card.muted { opacity: .55; }
+        .al-ico { flex: 0 0 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px;
+                  color: var(--al-c); background: color-mix(in srgb, var(--al-c) 12%, transparent); }
+        .al-card-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .al-card-value { font-size: 26px; font-weight: 800; color: var(--text-primary); line-height: 1.1; }
+        .al-card-note { font-size: 11.5px; color: var(--text-muted); min-height: 15px; }
+        .al-card-note.bad { color: #b91c1c; font-weight: 700; }
+        .al-FEES { --al-c: #16a34a; } .al-CANCELLED { --al-c: #dc2626; } .al-DISCOUNTS { --al-c: #7c3aed; }
+        .al-STRUCTURE { --al-c: #2563eb; } .al-OPENING { --al-c: #d97706; } .al-OTHER { --al-c: #64748b; } .al-FAILED { --al-c: #b91c1c; }
+        .al-skel { height: 76px; border-radius: var(--radius-lg); background: linear-gradient(90deg, var(--border-color) 25%, var(--body-bg) 50%, var(--border-color) 75%);
+                   background-size: 200% 100%; animation: alShimmer 1.2s infinite; opacity: .6; }
+        @keyframes alShimmer { to { background-position: -200% 0; } }
+
+        #alTable, #alTable th, #alTable td { font-size: .8rem; }
+        #alTable th, #alTable td { white-space: nowrap; vertical-align: middle; }
+        .al-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+        .al-pill.ok { background: #dcfce7; color: #166534; } .al-pill.fail { background: #fee2e2; color: #991b1b; }
+        .al-act { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+        .al-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--al-c); flex: 0 0 8px; }
+        .al-user { font-weight: 700; } .al-role { font-size: 11px; color: var(--text-muted); }
+        .al-dev { color: var(--text-muted); } .al-dev i { margin-right: 4px; }
+
+        .al-empty { text-align: center; padding: 48px 16px; color: var(--text-muted); }
+        .al-empty i { font-size: 40px; display: block; margin-bottom: 8px; opacity: .6; }
+
+        .al-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 18px; font-size: 13px; margin-bottom: 14px; }
+        .al-meta div span { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .al-diff { width: 100%; font-size: 12.5px; }
+        .al-diff th { font-size: 11px; text-transform: uppercase; color: var(--text-muted); }
+        .al-diff td, .al-diff th { padding: 6px 8px; border-bottom: 1px solid var(--border-color); word-break: break-word; }
+        .al-diff tr.chg td { background: #fef9c3; }
+        .al-diff td.k { font-weight: 700; white-space: nowrap; }
+        .al-json { max-height: 260px; overflow: auto; background: var(--body-bg); border: 1px solid var(--border-color);
+                   border-radius: 8px; padding: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+    </style>
+
+    <div class="container-fluid px-3">
+        <div class="row mt-2">
+            <div class="col-md-12">
+                <div th:replace="~{components/ui :: page-header-sub('Audit Log', 'Every change to money records – fee submissions, cancellations, discounts, fee structure and opening balances – with who, when, from which device, and what changed. Read-only. Admin and Super Admin only.')}"></div>
+
+                <div class="al-panel">
+                    <div class="al-chips" id="alChips">
+                        <button type="button" class="al-chip" data-range="today">Today</button>
+                        <button type="button" class="al-chip on" data-range="7">Last 7 days</button>
+                        <button type="button" class="al-chip" data-range="30">Last 30 days</button>
+                        <button type="button" class="al-chip" data-range="month">This month</button>
+                        <button type="button" class="al-chip" data-range="custom">Custom</button>
+                        <span class="al-range-note" id="alRangeNote"></span>
+                    </div>
+                    <div class="al-filters">
+                        <div class="al-field"><label for="alFrom">From</label><input type="date" id="alFrom" class="form-control form-control-sm" th:value="${defaultFrom}"></div>
+                        <div class="al-field"><label for="alTo">To</label><input type="date" id="alTo" class="form-control form-control-sm" th:value="${defaultTo}"></div>
+                        <div class="al-field"><label for="alAction">Action</label>
+                            <select id="alAction" class="form-select form-select-sm">
+                                <option value="">All actions</option>
+                                <option th:each="a : ${actions}" th:value="${a}" th:text="${a}"></option>
+                            </select></div>
+                        <div class="al-field"><label for="alOutcome">Result</label>
+                            <select id="alOutcome" class="form-select form-select-sm">
+                                <option value="">All</option><option value="SUCCESS">Success</option><option value="FAILED">Failed</option>
+                            </select></div>
+                        <div class="al-field" style="flex:1"><label for="alUser">User</label>
+                            <input type="text" id="alUser" class="form-control form-control-sm" placeholder="Username contains…" maxlength="100"></div>
+                        <div><button type="button" id="alGo" class="btn btn-primary btn-sm px-3"><i class="bi bi-arrow-repeat"></i> Refresh</button></div>
+                    </div>
+                </div>
+
+                <div id="alError" class="alert alert-danger d-none" role="alert"></div>
+                <div id="alWarn" class="alert alert-warning d-none" role="alert"></div>
+                <div id="alCards" class="al-cards"></div>
+                <div id="alData" class="mb-5"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="alModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="alModalTitle">Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="al-meta" id="alModalMeta"></div>
+                <h6 class="mb-2">What changed <small class="text-muted" style="font-weight:400">(changed values highlighted)</small></h6>
+                <div id="alDiff" class="mb-3"></div>
+                <details><summary class="text-muted" style="cursor:pointer;font-size:13px;">Submitted form values</summary>
+                    <div class="al-json mt-2" id="alRequest"></div></details>
+            </div>
+        </div></div>
+    </div>
+
+    <script type="text/javascript" th:inline="javascript">
+        const alContext = /*[[@{/}]]*/ '/';
+        const AL_ICONS = { FEES: 'bi-cash-coin', CANCELLED: 'bi-x-circle', DISCOUNTS: 'bi-percent', STRUCTURE: 'bi-diagram-3',
+                           OPENING: 'bi-journal-text', OTHER: 'bi-three-dots', FAILED: 'bi-shield-exclamation' };
+        const AL_DEVICE = { DESKTOP: 'bi-laptop', MOBILE: 'bi-phone', TABLET: 'bi-tablet', APP: 'bi-phone-vibrate', UNKNOWN: 'bi-question-circle' };
+        let alRows = [];
+        let alGroup = null;
+
+        function esc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+        function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function fmtTime(t) {
+            if (!t) return '';
+            const d = new Date(t);
+            return isNaN(d) ? String(t) : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        function niceAction(a) { return a ? a.toLowerCase().replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : ''; }
+        function parse(json) { try { return json ? JSON.parse(json) : null; } catch (e) { return null; } }
+        function show(v) { return v == null || v === '' ? '<span class="text-muted">–</span>' : esc(typeof v === 'object' ? JSON.stringify(v) : v); }
+
+        function alRangeNote() {
+            const f = $('#alFrom').val(), t = $('#alTo').val();
+            if (!f || !t) return;
+            const days = Math.round((new Date(t) - new Date(f)) / 86400000) + 1;
+            $('#alRangeNote').text(new Date(f).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) + ' – ' +
+                new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + days + (days === 1 ? ' day' : ' days'));
+        }
+
+        function alSetRange(key) {
+            const today = new Date(); let from = new Date(today);
+            if (key === 'today') { /* same day */ }
+            else if (key === '7') from.setDate(today.getDate() - 6);
+            else if (key === '30') from.setDate(today.getDate() - 29);
+            else if (key === 'month') from = new Date(today.getFullYear(), today.getMonth(), 1);
+            else { $('#alFrom').trigger('focus'); return false; }
+            $('#alFrom').val(iso(from)); $('#alTo').val(iso(today));
+            return true;
+        }
+
+        function alClearTable() {
+            if ($.fn.DataTable.isDataTable('#alTable')) $('#alTable').DataTable().destroy();
+            $('#alData').empty();
+        }
+
+        function alSkeleton() {
+            $('#alCards').html(Array(6).fill('<div class="al-skel"></div>').join(''));
+        }
+
+        function alRenderCards(cards) {
+            let html = '';
+            (cards || []).forEach(function (c) {
+                const note = c.key === 'FAILED' ? 'Blocked or failed changes' : (c.failed ? c.failed + ' failed' : (c.count ? 'All successful' : 'No changes'));
+                const bad = (c.key === 'FAILED' && c.count > 0) || (c.key !== 'FAILED' && c.failed > 0);
+                html += '<button type="button" class="al-card al-' + esc(c.key) + (alGroup === c.key ? ' active' : '') + (c.count ? '' : ' muted') + '" data-key="' + esc(c.key) + '">' +
+                    '<span class="al-ico"><i class="bi ' + (AL_ICONS[c.key] || 'bi-dot') + '"></i></span>' +
+                    '<span><div class="al-card-label">' + esc(c.label) + '</div>' +
+                    '<div class="al-card-value">' + Number(c.count || 0).toLocaleString('en-IN') + '</div>' +
+                    '<div class="al-card-note' + (bad ? ' bad' : '') + '">' + esc(note) + '</div></span></button>';
+            });
+            $('#alCards').html(html);
+        }
+
+        function alVisibleRows() {
+            if (!alGroup) return alRows;
+            if (alGroup === 'FAILED') return alRows.filter(r => r.outcome === 'FAILED');
+            return alRows.filter(r => r.group === alGroup);
+        }
+
+        function alRenderTable() {
+            alClearTable();
+            const rows = alVisibleRows();
+            const title = alGroup ? $('.al-card[data-key="' + alGroup + '"] .al-card-label').text() : 'All changes';
+            if (!rows.length) {
+                $('#alData').html('<div class="al-panel al-empty"><i class="bi bi-inbox"></i><b>No changes found</b><br>' +
+                    'Nothing was recorded for ' + esc(title.toLowerCase()) + ' in this period. Try a wider date range or clear the filters.</div>');
+                return;
+            }
+            let tbl = '<table class="table table-sm list-table w-100" id="alTable"><thead><tr>' +
+                '<th>When</th><th>User</th><th>Action</th><th>Record</th><th>Student</th><th>Result</th><th>Device</th><th>IP</th><th>Reason</th><th></th>' +
+                '</tr></thead><tbody>';
+            rows.forEach(function (r) {
+                tbl += '<tr>' +
+                    '<td data-order="' + esc(r.id) + '">' + esc(fmtTime(r.time)) + '</td>' +
+                    '<td><div class="al-user">' + esc(r.user) + '</div><div class="al-role">' + esc(r.role) + '</div></td>' +
+                    '<td><span class="al-act al-' + esc(r.group) + '"><span class="al-dot"></span>' + esc(niceAction(r.action)) + '</span></td>' +
+                    '<td>' + show(r.record) + '</td><td>' + show(r.student) + '</td>' +
+                    '<td><span class="al-pill ' + (r.outcome === 'FAILED' ? 'fail"><i class="bi bi-x-circle-fill"></i>Failed' : 'ok"><i class="bi bi-check-circle-fill"></i>Success') + '</span></td>' +
+                    '<td class="al-dev" title="' + esc(r.userAgent) + '"><i class="bi ' + (AL_DEVICE[r.device] || AL_DEVICE.UNKNOWN) + '"></i>' + esc((r.device || 'UNKNOWN').toLowerCase()) + '</td>' +
+                    '<td>' + show(r.ip) + '</td><td>' + show(r.reason) + '</td>' +
+                    '<td><button type="button" class="btn btn-outline-primary btn-sm al-view" data-id="' + esc(r.id) + '"><i class="bi bi-eye"></i> Details</button></td></tr>';
+            });
+            tbl += '</tbody></table>';
+            $('#alData').html(
+                '<div class="list-table-card">' +
+                  '<div class="px-3 pt-3 d-flex align-items-center gap-2"><h3 style="font-size:14px;font-weight:800;margin:0;">' + esc(title) +
+                    ' <span class="text-muted" style="font-weight:600">(' + rows.length.toLocaleString('en-IN') + ')</span></h3>' +
+                    (alGroup ? '<a href="#" id="alShowAll" class="ms-2" style="font-size:12px;font-weight:700;"><i class="bi bi-x"></i>Clear card filter</a>' : '') + '</div>' +
+                  '<div class="config-list-toolbar list-page-toolbar">' +
+                    '<div class="config-search-wrap"><i class="bi bi-search"></i>' +
+                      '<input type="text" class="form-control form-control-sm" id="alSearchInput" placeholder="Search user, action, student, reason…"></div>' +
+                    '<div id="alExportSlot" class="list-export-slot"></div>' +
+                  '</div>' +
+                  '<div class="table-responsive">' + tbl + '</div>' +
+                  '<div class="list-table-footer"><div class="list-footer-left">' +
+                    '<label class="list-length-label">Rows per page<select id="alPageLength" class="list-length-select">' +
+                      '<option value="25">25</option><option value="50" selected>50</option><option value="100">100</option><option value="500">500</option></select></label>' +
+                    '<span id="alPageInfo" class="list-page-info"></span></div>' +
+                  '<div class="list-pagination" id="alPagination"></div></div>' +
+                '</div>');
+            initListDataTable({
+                tableSelector: '#alTable', searchInputSelector: '#alSearchInput', exportSlotSelector: '#alExportSlot',
+                lengthSelectSelector: '#alPageLength', pageInfoSelector: '#alPageInfo', paginationSelector: '#alPagination',
+                itemLabel: 'changes', exportTitle: 'Audit Log ' + $('#alFrom').val() + ' to ' + $('#alTo').val(),
+                exportColumns: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+                dtOptions: { scrollX: true, autoWidth: false, scrollCollapse: true, order: [ [0, 'desc'] ],
+                             columnDefs: [{ orderable: false, targets: [9] }] }
+            });
+        }
+
+        async function alLoad() {
+            $('#alError, #alWarn').addClass('d-none');
+            alRangeNote();
+            alSkeleton();
+            alClearTable();
+            try {
+                const q = new URLSearchParams({ from: $('#alFrom').val(), to: $('#alTo').val(), action: $('#alAction').val(),
+                                                outcome: $('#alOutcome').val(), user: $('#alUser').val().trim() });
+                const res = await fetch(alContext + 'admin/audit-log/data?' + q.toString(), { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error(res.status === 403 ? 'Only Admin and Super Admin can see the audit log.' : 'The audit log could not be loaded (' + res.status + ').');
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                alRows = data.rows || [];
+                alGroup = null;
+                alRenderCards(data.cards);
+                alRenderTable();
+                if (data.truncated) {
+                    $('#alWarn').html('<i class="bi bi-info-circle"></i> Showing the newest ' + Number(data.maxRows).toLocaleString('en-IN') +
+                        ' changes. Choose a shorter period or a filter to see the rest – the cards above count everything.').removeClass('d-none');
+                }
+            } catch (e) {
+                $('#alCards').empty();
+                $('#alError').html('<i class="bi bi-exclamation-octagon"></i> ' + esc(e.message || 'Unable to load the audit log right now.')).removeClass('d-none');
+            }
+        }
+
+        function alDiffTable(before, after) {
+            const keys = Array.from(new Set(Object.keys(before || {}).concat(Object.keys(after || {})))).sort();
+            if (!keys.length) return '<div class="text-muted" style="font-size:13px;">No record values were captured for this action (see the submitted form values below).</div>';
+            let html = '<table class="al-diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>';
+            keys.forEach(function (k) {
+                const b = before ? before[k] : undefined, a = after ? after[k] : undefined;
+                const changed = JSON.stringify(b) !== JSON.stringify(a);
+                html += '<tr class="' + (changed ? 'chg' : '') + '"><td class="k">' + esc(k) + '</td><td>' + show(b) + '</td><td>' + show(a) + '</td></tr>';
+            });
+            return html + '</tbody></table>';
+        }
+
+        $('#alGo').on('click', alLoad);
+        $('#alUser').on('keydown', function (e) { if (e.key === 'Enter') alLoad(); });
+        $('#alAction, #alOutcome').on('change', alLoad);
+        $('#alFrom, #alTo').on('change', function () { $('.al-chip').removeClass('on'); $('.al-chip[data-range="custom"]').addClass('on'); alLoad(); });
+        $(document).on('click', '.al-chip', function () {
+            $('.al-chip').removeClass('on'); $(this).addClass('on');
+            if (alSetRange(String($(this).data('range')))) alLoad();
+        });
+        $(document).on('click', '.al-card', function () {
+            const key = $(this).data('key');
+            alGroup = (alGroup === key) ? null : key;
+            $('.al-card').removeClass('active');
+            if (alGroup) $(this).addClass('active');
+            alRenderTable();
+        });
+        $(document).on('click', '#alShowAll', function (e) { e.preventDefault(); alGroup = null; $('.al-card').removeClass('active'); alRenderTable(); });
+        $(document).on('click', '.al-view', function () {
+            const r = alRows.find(x => String(x.id) === String($(this).data('id')));
+            if (!r) return;
+            const oldV = parse(r.oldValue), newV = parse(r.newValue) || {};
+            $('#alModalTitle').html('<span class="al-act al-' + esc(r.group) + '"><span class="al-dot"></span>' + esc(niceAction(r.action)) + '</span>' +
+                (r.record ? ' <small class="text-muted">' + esc(r.record) + '</small>' : ''));
+            const m = [ ['When', fmtTime(r.time)], ['User', r.user + (r.role ? ' (' + r.role + ')' : '')], ['Result', r.outcome],
+                       ['Student', r.student], ['Reason', r.reason], ['Device', r.device], ['IP address', r.ip],
+                       ['Session', r.session], ['Browser', r.userAgent]];
+            $('#alModalMeta').html(m.filter(x => x[1]).map(x => '<div><span>' + esc(x[0]) + '</span>' + esc(x[1]) + '</div>').join(''));
+            $('#alDiff').html(alDiffTable(oldV, newV.record));
+            const extra = Object.assign({}, newV); delete extra.record;
+            $('#alRequest').text(JSON.stringify(extra, null, 2));
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('alModal')).show();
+        });
+
+        alLoad();
+    </script>
+</section>
+</body>
+</html>

@@ -22,6 +22,9 @@ import java.util.Map;
 
 @Component
 public class ExcelFileHandler {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ExcelFileHandler.class);
+
     public String[] GRADE_HEADER = {"Medium","Grade","Section"};
     public String[] GRADE_HEADER_FULL = {"All Student List"};
     public String[] SR_SAMPLE_HEADER = {"Student Name","ID#","Father Name", "Mother Name","Mobile","SR No"};
@@ -135,7 +138,7 @@ public class ExcelFileHandler {
             return new ByteArrayInputStream(out.toByteArray());
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelFileHandler.LoadSampleSRFile", e);
             return null;
         }
         finally {
@@ -218,7 +221,7 @@ public class ExcelFileHandler {
             return new ByteArrayInputStream(out.toByteArray());
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelFileHandler.LoadCurrentMarksForCorrectionFile", e);
             return null;
         } finally {
             workbook.close();
@@ -255,7 +258,7 @@ public class ExcelFileHandler {
                 return true;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelFileHandler.checkValidExcelFormat", e);
         }
         return false;
     }
@@ -288,7 +291,7 @@ public class ExcelFileHandler {
             }
             return excelData;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelFileHandler.excelDataToList", e);
         }
         return null;
     }
@@ -330,7 +333,7 @@ public class ExcelFileHandler {
             }
             workbook.close();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelFileHandler.excelOpeningBalanceDataToList", e);
         }
         return result;
     }
@@ -373,7 +376,7 @@ public class ExcelFileHandler {
             workbook.close();
             return excelData;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in ExcelFileHandler.excelExamResultDataToList", e);
         }
         return null;
     }

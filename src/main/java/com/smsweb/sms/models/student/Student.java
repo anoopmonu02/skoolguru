@@ -252,17 +252,21 @@ public class Student { // Extend UserEntity
 
     private String branchName;
     private String ifscCode;
+    @Convert(converter = com.smsweb.sms.services.security.SensitiveDataConverter.class) // encrypted in DB (see docs/deployment/sensitive-data-encryption.md)
+    @Column(length = 255)
     private String accountNo;
 
     @Column(updatable = false, nullable = false, unique = true)
     private UUID uuid;
 
     @Pattern(regexp = "^$|^[0-9]{12}$", message = "Aadhaar number must be a 12-digit number")
-    @Column(length = 12)
+    @Convert(converter = com.smsweb.sms.services.security.SensitiveDataConverter.class) // encrypted in DB (see docs/deployment/sensitive-data-encryption.md)
+    @Column(length = 255) // was 12; the encrypted value is ~63 chars
     private String aadharNo;
 
     @Pattern(regexp = "^$|^[0-9]{12}$", message = "Apaar id must be a 12-digit number")
-    @Column(length = 12)
+    @Convert(converter = com.smsweb.sms.services.security.SensitiveDataConverter.class) // encrypted in DB (see docs/deployment/sensitive-data-encryption.md)
+    @Column(length = 255) // was 12; the encrypted value is ~63 chars
     private String apaarId;
 
     @Pattern(regexp = "^$|^[0-9]{11}$", message = "PEN number must be a 11-digit number")

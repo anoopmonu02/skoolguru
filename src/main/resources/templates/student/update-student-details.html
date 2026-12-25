@@ -493,6 +493,21 @@
       });
     }
 
+    // Server-side masking (Dec 2026): users without "View Sensitive Student Data" get Aadhaar,
+    // APAAR, account number and email masked (XXXX XXXX 1234, an***@x.com). An untouched masked
+    // value is sent back as-is and the server keeps the saved value, so it must not be stripped
+    // or rejected here. Focusing such a box clears it for typing; leaving it empty restores it.
+    const MASKABLE_FIELDS = ['aadharNo', 'apaarId', 'accountNo', 'email'];
+    const isMaskedValue = v => /[X*]/.test(String(v || ''));
+    function isUntouchedMasked($el, field) {
+      const original = $el.attr('data-original-value') || '';
+      return MASKABLE_FIELDS.includes(field) && isMaskedValue(original) && String($el.val() || '').trim() === original.trim();
+    }
+    $(document).on('focus', '.field-input', function () {
+      const $el = $(this);
+      if (isUntouchedMasked($el, $el.data('field'))) $el.val('').attr('placeholder', $el.attr('data-original-value') + ' (type to replace)');
+    });
+
     const VALIDATORS = {
       email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : 'Please enter a valid email address',
       mobile1: v => /^[0-9]{10}$/.test(v) ? null : 'Mobile 1 is required and must be exactly 10 digits',
@@ -540,6 +555,10 @@
       $('.field-input').off('blur change').on('blur change', function () {
         const $el = $(this);
         const field = $el.data('field');
+        if (MASKABLE_FIELDS.includes(field) && isMaskedValue($el.attr('data-original-value')) && String($el.val() || '').trim() === '') {
+          $el.val($el.attr('data-original-value'));   // left empty: keep the saved value
+        }
+        if (isUntouchedMasked($el, field)) { $el.removeClass('is-invalid'); return; }
         let value = $el.val();
         $el.removeClass('is-invalid');
         if (typeof value === 'string') {
@@ -749,6 +768,7 @@
         const studentName = $row ? $row.find('.stu-name-text').first().text().trim() : row.uuid;
         Object.keys(row.values).forEach(field => {
           if (!VALIDATORS[field]) return;
+          if (MASKABLE_FIELDS.includes(field) && isMaskedValue(row.values[field])) return; // untouched masked value: server keeps the saved one
           const error = VALIDATORS[field](row.values[field]);
           if (!error) return;
           const $fieldEl = $row ? $row.find(`.field-input[data-field="${field}"]`) : null;

@@ -390,7 +390,10 @@
                 <div class="col-md-3"></div>
                 <div class="col-md-4">
                   <label for="email" class="form-label">Email</label>
-                  <input type="text" id="email" class="form-control" th:field="*{userEntity.email}">
+                  <input th:if="${sdm.canViewFull()}" type="text" id="email" class="form-control" th:field="*{userEntity.email}">
+                  <!-- No "View Sensitive Student Data" permission: empty box, masked hint; empty = keep saved value -->
+                  <input th:unless="${sdm.canViewFull()}" type="text" id="email" name="userEntity.email" value="" class="form-control"
+                         th:placeholder="${student.userEntity != null and !#strings.isEmpty(student.userEntity.email)} ? ${sdm.hintEmail(student.userEntity.email)} : ''">
                   <p class="text-danger" th:if="${#fields.hasErrors('userEntity.email')}" th:errors="*{userEntity.email}">City Error</p>
                 </div>
               </div>
@@ -441,12 +444,16 @@
               <div class="row g-3">
                 <div class="col-md-4">
                   <label for="aadharNo" class="form-label">Aadhar Number</label>
-                  <input type="text" id="aadharNo" class="form-control" th:field="*{aadharNo}">
+                  <input th:if="${sdm.canViewFull()}" type="text" id="aadharNo" class="form-control" th:field="*{aadharNo}">
+                  <input th:unless="${sdm.canViewFull()}" type="text" id="aadharNo" name="aadharNo" value="" class="form-control"
+                         th:placeholder="${!#strings.isEmpty(student.aadharNo)} ? ${sdm.hintAadhaar(student.aadharNo)} : ''">
                   <p class="text-danger" th:if="${#fields.hasErrors('aadharNo')}" th:errors="*{aadharNo}">aadharNo Error</p>
                 </div>
                 <div class="col-md-4">
                   <label for="apaarId" class="form-label">Apaar ID</label>
-                  <input type="text" id="apaarId" class="form-control" th:field="*{apaarId}">
+                  <input th:if="${sdm.canViewFull()}" type="text" id="apaarId" class="form-control" th:field="*{apaarId}">
+                  <input th:unless="${sdm.canViewFull()}" type="text" id="apaarId" name="apaarId" value="" class="form-control"
+                         th:placeholder="${!#strings.isEmpty(student.apaarId)} ? ${sdm.hintApaar(student.apaarId)} : ''">
                   <p class="text-danger" th:if="${#fields.hasErrors('apaarId')}" th:errors="*{apaarId}">apaarId Error</p>
                 </div>
                 <div class="col-md-4">

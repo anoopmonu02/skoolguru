@@ -73,7 +73,7 @@ public class DiscountclassmapService {
         try{
             repository.deleteById(id);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in DiscountclassmapService.delete", e);
             throw new ObjectNotDeleteException("Error in deletion "+e.getLocalizedMessage());
         }
         return "success";

@@ -110,7 +110,7 @@ public class SmsMessageController extends BaseController {
         try{
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SmsMessageController.sendMessage", e);
         }
         return "message/messageSender";
     }
@@ -307,7 +307,7 @@ public class SmsMessageController extends BaseController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            e.printStackTrace(); // Or use a logger like log.error("Error in sendSmsConversation", e);
+            log.error("Unexpected error in SmsMessageController.sendNewMessage", e); // Or use a logger like log.error("Error in sendSmsConversation", e);
             response.put("error", "An unexpected error occurred: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
@@ -439,7 +439,7 @@ public class SmsMessageController extends BaseController {
 
             return ResponseEntity.ok("Notification sent successfully.");
         } catch (Exception ex) {
-            ex.printStackTrace();
+            log.error("Unexpected error in SmsMessageController.sendNotification", ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error while sending Notification: " + ex.getMessage());
         }
@@ -891,7 +891,7 @@ public class SmsMessageController extends BaseController {
             response.put("dueDate", smsMessage.getDueDate());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in SmsMessageController.saveActivity", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Error saving activity: " + e.getMessage()));
         }
@@ -947,7 +947,7 @@ public class SmsMessageController extends BaseController {
                 result.put("noAcademicStudent", "Student not found.");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in SmsMessageController.getStudentDetailForMessage", e);
             result.put("error", "Error: " + e.getLocalizedMessage());
         }
         return ResponseEntity.ok(result);

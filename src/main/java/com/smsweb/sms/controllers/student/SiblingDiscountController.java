@@ -200,6 +200,7 @@ public class SiblingDiscountController extends BaseController {
     }
 
     @CheckAccess(screen = "SIBLING_DISCOUNT_ASSIGN", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "SIBLING_DISCOUNT_ASSIGN")
     @PostMapping("/savesiblinggroupdiscount")
     public String saveStudentSiblingDiscount(HttpServletRequest request, RedirectAttributes redirectAttributes, Model model){
         log.info("Inside saveStudentSiblingDiscount");
@@ -231,7 +232,7 @@ public class SiblingDiscountController extends BaseController {
             }
             redirectAttributes.addFlashAttribute("success", responseMap.get("DISCOUNT_SAVED"));
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in SiblingDiscountController.saveStudentSiblingDiscount", e);
             redirectAttributes.addFlashAttribute("error", "Error: "+e.getLocalizedMessage());
         }
         return "redirect:/sibling/assign-sibling-discount";

@@ -400,14 +400,24 @@
         var v = String(raw || '');
         return v.length <= 4 ? v : 'x'.repeat(v.length - 4) + v.slice(-4);
       };
-      const maskedCell = function (raw, maskFn) {
+      // Admin / Super Admin (or a role given "View Sensitive Student Data")
+      // get the eye on Aadhaar and Email. Other users already receive masked
+      // values from the server, so they get no eye.
+      const canViewSensitive = /*[[${sdm.canViewFull()}]]*/ false;
+      const maskEmail = function (raw) {
+        var v = String(raw || ''); var at = v.indexOf('@');
+        if (at <= 0 || v.indexOf('*') >= 0) { return v; }
+        return v.slice(0, 2) + '***' + v.slice(at);
+      };
+      const maskedCell = function (raw, maskFn, adminOnly) {
         if (!raw) { return ''; }
         var full = escapeAttr(raw);
         var masked = escapeAttr(maskFn(raw));
+        var eye = (adminOnly && !canViewSensitive) ? '' :
+          '<button type="button" class="mask-toggle" title="Show"><i class="bi bi-eye"></i></button>';
         return '<span class="mask-cell">' +
           '<span class="mask-text" data-full="' + full + '" data-masked="' + masked + '">' + masked + '</span>' +
-          '<button type="button" class="mask-toggle" title="Show"><i class="bi bi-eye"></i></button>' +
-          '</span>';
+          eye + '</span>';
       };
 
       // Student Name column — present for both roles, always first. Plain
@@ -450,7 +460,7 @@
             // a screen-glance protection, not an export permission; who can
             // export this page is controlled separately, not by which value
             // is shown here.
-            return type === 'display' ? maskedCell(data, maskAadhaar) : (data || '');
+            return type === 'display' ? maskedCell(data, maskAadhaar, true) : (data || '');
           }
         },
         { data: 'religion' },
@@ -462,7 +472,12 @@
             return type === 'display' ? maskedCell(data, maskMobile) : (data || '');
           }
         },
-        { data: 'email', orderable: false },
+        {
+          data: 'email', orderable: false,
+          render: function (data, type) {
+            return type === 'display' ? maskedCell(data, maskEmail, true) : (data || '');
+          }
+        },
         { data: 'address' }
       ];
 

@@ -79,6 +79,10 @@ public class StudentService {
     private final PsrnService psrnService; // new — per-school sequential PSRN assignment
     private final ExamResultCorrectionLogRepository examResultCorrectionLogRepository; // new — audit trail for admin-only bulk-correct
     private final PushNotificationService pushNotificationService; // new — result-declared push (feature: result-declared push)
+    // Server-side masking of Aadhaar / APAAR / account no. / email for users without the
+    // "View Sensitive Student Data" permission (field injection keeps the long constructor unchanged).
+    @Autowired
+    private com.smsweb.sms.services.security.SensitiveDataMasker sensitiveDataMasker;
 
     @Autowired
     public StudentService(StudentRepository repository, AcademicStudentRepository academicStudentRepository, PasswordEncoder passwordEncoder, FileHandleHelper fileHandleHelper, UserService userService, AttendanceRepository attendanceRepository, ExaminationService examinationService, ExamResultSummaryRepository examResultSummaryRepository, UserRepository userRepository, FamilyAccountService familyAccountService, RoleRepository roleRepository, StudentHealthInfoService studentHealthInfoService, AttendanceConfirmationRepository attendanceConfirmationRepository, SmsMessageService smsMessageService, PsrnService psrnService, ExamResultCorrectionLogRepository examResultCorrectionLogRepository, PushNotificationService pushNotificationService) {
@@ -296,7 +300,6 @@ public class StudentService {
             return savedStudent;
         }catch(Exception e){
             log.debug("error while saving Student--"+e.getMessage());
-            e.printStackTrace();
         }
 
         return null;
@@ -448,13 +451,13 @@ public class StudentService {
                 existingStudent.setPincode(student.getPincode());
                 existingStudent.setMobile1(student.getMobile1());
                 existingStudent.setMobile2(student.getMobile2());
-                existingStudent.getUserEntity().setEmail(student.getUserEntity().getEmail());
+                existingStudent.getUserEntity().setEmail(keepSensitive(student.getUserEntity().getEmail(), existingStudent.getUserEntity().getEmail()));
                 existingStudent.setPersonName(student.getPersonName());
                 existingStudent.setPersonContact(student.getPersonContact());
                 existingStudent.setRelationship(student.getRelationship());
                 existingStudent.setStudentType(student.getStudentType());
-                existingStudent.setAadharNo(student.getAadharNo());
-                existingStudent.setApaarId(student.getApaarId());
+                existingStudent.setAadharNo(keepSensitive(student.getAadharNo(), existingStudent.getAadharNo()));
+                existingStudent.setApaarId(keepSensitive(student.getApaarId(), existingStudent.getApaarId()));
                 existingStudent.setPenNo(student.getPenNo());
                 existingStudent.setUpdatedBy(userService.getLoggedInUser());
                 existingStudent = repository.saveAndFlush(existingStudent);
@@ -487,7 +490,7 @@ public class StudentService {
             }
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.editStudentDetails", e);
             throw new ObjectNotSaveException("Unable to update student: "+student.getStudentName()+". Error: " + e.getLocalizedMessage(), e);
         }
         return null;
@@ -643,7 +646,7 @@ public class StudentService {
             academicStudentRepository.saveAll(studentsToSave);
             return "Total SR updated: " + srPassCounter + " and SR not found for: "+SRFailCounter;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.uploadSR", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -734,7 +737,7 @@ public class StudentService {
             }
             return "partial#####" + srPassCounter + " of " + attempted + " SR number(s) updated; " + SRFailCounter + " could not be updated.";
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.uploadSRFromTable", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -757,7 +760,7 @@ public class StudentService {
             return summaries;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAttendanceDetailsByClass", e);
         }
         return new ArrayList<>();
     }
@@ -785,7 +788,7 @@ public class StudentService {
                 result.add(row);
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAbsentStudentsToday", e);
         }
         return result;
     }
@@ -1114,7 +1117,7 @@ public class StudentService {
             return "Total Attendance captured: " + passCounter + " and Attendance not captured: "+failCounter;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.saveStudentsAttendance", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -1194,7 +1197,7 @@ public class StudentService {
             }
             return attendanceList;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getMonthlyAttendance", e);
         }
         return null;
     }
@@ -1335,7 +1338,7 @@ public class StudentService {
             result.put("students", studentRows);
             result.put("summary", summary);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAnnualAttendance", e);
             result.put("error", e.getLocalizedMessage());
         }
         return result;
@@ -1424,7 +1427,7 @@ public class StudentService {
             result.put("days", days);
             result.put("summary", summary);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getStudentMonthlyAttendanceDetail", e);
             result.put("error", e.getLocalizedMessage());
         }
         return result;
@@ -1492,7 +1495,7 @@ public class StudentService {
             result.put("attendanceId", attendance.getId());
             result.put("status", present ? "Present" : "Absent");
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.editStudentAttendanceDay", e);
             result.put("error", "Update failed: " + e.getLocalizedMessage());
         }
         return result;
@@ -1551,7 +1554,7 @@ public class StudentService {
             }
             return "Total Aadhar updated: " + srPassCounter + " and Aadhar not found for: "+SRFailCounter;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.uploadAadhar", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -1585,6 +1588,13 @@ public class StudentService {
                         if (studentObj != null) {
                             String trimmedValue = value != null ? value.trim() : "";
                             String aadharStr = studentObj.getAadharNo();
+                            // Users without "View Sensitive Student Data" see an empty box with the
+                            // masked number as a hint: for them an empty (or masked) box = no change.
+                            if (!sensitiveDataMasker.canViewFull()
+                                    && (trimmedValue.isEmpty() || com.smsweb.sms.services.security.SensitiveDataMasker.looksMasked(trimmedValue))) {
+                                skippedCounter.getAndIncrement();
+                                return;
+                            }
                             if (!trimmedValue.isEmpty()) {
                                 if(aadharStr==null || !trimmedValue.equalsIgnoreCase(aadharStr.trim())){
                                     if(trimmedValue.length()==12){
@@ -1659,7 +1669,7 @@ public class StudentService {
             // gone wrong.
             return "error#####" + (violationMsg != null ? violationMsg : "Could not save Aadhar numbers due to a validation error.");
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.uploadAadharFromTable", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -1684,7 +1694,7 @@ public class StudentService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAllStudentsOfActiveSession", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -1713,7 +1723,7 @@ public class StudentService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAllStudentsOfActiveSessionGrades", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -1857,7 +1867,7 @@ public class StudentService {
             }
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.uploadExamResult", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -2104,7 +2114,7 @@ public class StudentService {
             return msg;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.bulkCorrectExamResult", e);
             return "error#####"+e.getLocalizedMessage();
         }
     }
@@ -2164,7 +2174,7 @@ public class StudentService {
             return summaries;
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAttendanceDetailsCollectedByClass", e);
         }
         return new ArrayList<>();
     }
@@ -2200,7 +2210,7 @@ public class StudentService {
 
             return chartData;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getPieChartData", e);
         }
         return new HashMap();
     }
@@ -2212,7 +2222,7 @@ public class StudentService {
             int otherCount = totalActiveStudents - (boyCount + girlCount);
             return "BSC_"+boyCount+"###GSC_"+girlCount+"###NPSC_"+otherCount;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getStudentCountByGender", e);
         }
         return null;
     }
@@ -2247,7 +2257,7 @@ public class StudentService {
             }
             return dataList;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getComingBirthDays", e);
         }
         return new ArrayList<>();
     }
@@ -2392,11 +2402,11 @@ public class StudentService {
             row.put("registrationDate", s.getRegistrationDate() != null ? sdf.format(s.getRegistrationDate()) : "");
             row.put("motherName",      s.getMotherName()      != null ? s.getMotherName()      : "");
             row.put("fatherName",      s.getFatherName()      != null ? s.getFatherName()      : "");
-            row.put("aadharNo",        s.getAadharNo()        != null ? s.getAadharNo()        : "");
+            row.put("aadharNo",        sensitiveDataMasker.aadhaar(s.getAadharNo())); // masked unless permitted (also in exports)
             row.put("religion",        s.getReligion()        != null ? s.getReligion()        : "");
             row.put("castName",        s.getCast() != null && s.getCast().getCastName() != null ? s.getCast().getCastName() : "");
             row.put("mobile1",         s.getMobile1()         != null ? s.getMobile1()         : "");
-            row.put("email",           s.getUserEntity() != null && s.getUserEntity().getEmail() != null ? s.getUserEntity().getEmail() : "");
+            row.put("email",           s.getUserEntity() != null ? sensitiveDataMasker.email(s.getUserEntity().getEmail()) : "");
             row.put("address",         s.getAddress()         != null ? s.getAddress()         : "");
             row.put("id",              s.getId());
             return row;
@@ -2435,7 +2445,7 @@ public class StudentService {
                 return summaries;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentService.getAbsentSummaryGradewise", e);
         }
         return new ArrayList<>();
     }
@@ -2459,7 +2469,7 @@ public class StudentService {
                     else if ("Female".equalsIgnoreCase(gender)) arr[1] = count;
                 }
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { log.error("Unexpected error in StudentService.getAttendanceTrend7Days", e); }
         List<String> labels = new ArrayList<>();
         List<Integer> boys = new ArrayList<>();
         List<Integer> girls = new ArrayList<>();
@@ -2485,8 +2495,20 @@ public class StudentService {
                 int count = ((Number) row[1]).intValue();
                 if (month >= 1 && month <= 12) counts[month - 1] = count;
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { log.error("Unexpected error in StudentService.getBirthdayMonthDistribution", e); }
         return counts;
+    }
+
+
+    /**
+     * Edit forms show Aadhaar / APAAR / email to a user without the "View Sensitive Student
+     * Data" permission as an EMPTY box with the masked value as placeholder. For that user an
+     * empty box (or the masked text sent back) means "keep what is saved"; only a newly typed
+     * value replaces it. Users with the permission see the real value, so empty = clear.
+     */
+    private String keepSensitive(String posted, String saved) {
+        if (!sensitiveDataMasker.canViewFull() && (posted == null || posted.isBlank())) return saved;
+        return sensitiveDataMasker.keepIfUnchanged(posted, saved);
     }
 
     public Map<String, Object> toLeanAcademicStudentMap(AcademicStudent as) {
@@ -2530,8 +2552,8 @@ public class StudentService {
             stuMap.put("address",               buildFullAddress(s));
             stuMap.put("landmark",              s.getLandmark()              != null ? s.getLandmark()              : "");
             stuMap.put("distanceFromSchool",    s.getDistanceFromSchool()!=null ? s.getDistanceFromSchool() : 0 );
-            stuMap.put("aadharNo",              s.getAadharNo()              != null ? s.getAadharNo()              : "");
-            stuMap.put("apaarNo",               s.getApaarId()               != null ? s.getApaarId()               : "");
+            stuMap.put("aadharNo",              sensitiveDataMasker.aadhaar(s.getAadharNo())); // masked unless permitted
+            stuMap.put("apaarNo",               sensitiveDataMasker.apaar(s.getApaarId()));    // masked unless permitted
             stuMap.put("penNo",                 s.getPenNo()                 != null ? s.getPenNo()                 : "");
             stuMap.put("bloodGroup",            s.getBloodGroup()            != null ? s.getBloodGroup()            : "");
             // Height/weight are sourced from student_health_info (keyed by this exact
@@ -2542,7 +2564,7 @@ public class StudentService {
             stuMap.put("weight", healthInfo.map(com.smsweb.sms.models.mobile.StudentHealthInfo::getWeight).orElse(null));
             stuMap.put("fatherQualification",   s.getFatherQualification()   != null ? s.getFatherQualification()   : "");
             stuMap.put("motherQualification",   s.getMotherQualification()   != null ? s.getMotherQualification()   : "");
-            stuMap.put("accountNo",             s.getAccountNo()             != null ? s.getAccountNo()             : "");
+            stuMap.put("accountNo",             sensitiveDataMasker.account(s.getAccountNo())); // masked unless permitted
             stuMap.put("ifscCode",              s.getIfscCode()              != null ? s.getIfscCode()              : "");
             stuMap.put("branchName",            s.getBranchName()            != null ? s.getBranchName()            : "");
             stuMap.put("status",                s.getStatus()                != null ? s.getStatus()                : "");

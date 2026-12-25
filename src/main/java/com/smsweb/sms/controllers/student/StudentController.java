@@ -183,7 +183,7 @@ public class StudentController extends BaseController {
                 return true;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentController.isSuperAdminLoggedIn", e);
         }
         return false;
     }
@@ -309,24 +309,24 @@ public class StudentController extends BaseController {
             redirectAttribute.addFlashAttribute("success", msg);
             return "redirect:/student/student";
         }catch(FileFormatException ffe){
-            ffe.printStackTrace();
+            log.error("Unexpected error in StudentController.saveStudent", ffe);
             model = getAllGlobalModels(model);
             model.addAttribute("error", ffe.getMessage());
             return returnStr;
         } catch(FileSizeLimitExceededException ffle){
-            ffle.printStackTrace();
+            log.error("Unexpected error in StudentController.saveStudent", ffle);
             model.addAttribute("error", ffle.getMessage());
             model = getAllGlobalModels(model);
             return returnStr;
         } catch(UniqueConstraintsException ue){
             model.addAttribute("error", ue.getMessage());
             model = getAllGlobalModels(model);
-            ue.printStackTrace();
+            log.error("Unexpected error in StudentController.saveStudent", ue);
             return returnStr;
         } catch(Exception ex){
             model = getAllGlobalModels(model);
             model.addAttribute("error", "Error in saving student!"+ex.getMessage());
-            ex.printStackTrace();
+            log.error("Unexpected error in StudentController.saveStudent", ex);
             return returnStr;
         }
     }
@@ -504,26 +504,26 @@ public class StudentController extends BaseController {
             model = getAllGlobalModels(model);
             reapplyHealthInfoOnError(model, haveHealthIssues, haveEyeIssue, healthIssueDescription);
             model.addAttribute("error", ffe.getMessage());
-            ffe.printStackTrace();
+            log.error("Unexpected error in StudentController.editStudentDetails", ffe);
             return "student/edit-student";
         } catch(FileSizeLimitExceededException ffle){
             model.addAttribute("error", ffle.getMessage());
             model = getAllGlobalModels(model);
             reapplyHealthInfoOnError(model, haveHealthIssues, haveEyeIssue, healthIssueDescription);
-            ffle.printStackTrace();
+            log.error("Unexpected error in StudentController.editStudentDetails", ffle);
             return "student/edit-student";
         } catch(UniqueConstraintsException ue){
             model.addAttribute("error", ue.getMessage());
             model = getAllGlobalModels(model);
             reapplyHealthInfoOnError(model, haveHealthIssues, haveEyeIssue, healthIssueDescription);
-            ue.printStackTrace();
+            log.error("Unexpected error in StudentController.editStudentDetails", ue);
             return "student/edit-student";
         } catch(Exception ex){
             model.addAttribute("error", ex.getMessage());
             model = getAllGlobalModels(model);
             reapplyHealthInfoOnError(model, haveHealthIssues, haveEyeIssue, healthIssueDescription);
             model.addAttribute("error", "Error in updating student!"+ex.getMessage());
-            ex.printStackTrace();
+            log.error("Unexpected error in StudentController.editStudentDetails", ex);
             return "student/edit-student";
         }
     }
@@ -681,7 +681,7 @@ public class StudentController extends BaseController {
             model.addAttribute("attendanceSummary", studentsList);
             model.addAttribute("hasAttendance", !studentsList.isEmpty());
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentController.studentAttendanceForm", e);
         }
         model.addAttribute("page", "datatable");
         return "student/student-attendance";
@@ -703,7 +703,7 @@ public class StudentController extends BaseController {
             Map<String, Object> attendanceSummary = studentService.getTodaysAttendanceSummary(school.getId(), academicYear.getId());
             model.addAttribute("attendanceSummary", attendanceSummary);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentController.studentAbsentTodayForm", e);
         }
         model.addAttribute("page", "datatable");
         return "student/student-absent-today";
@@ -722,7 +722,7 @@ public class StudentController extends BaseController {
         try{
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in StudentController.studentAttendanceSave", e);
         }
         return "student/attendance";
     }

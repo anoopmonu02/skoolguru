@@ -647,6 +647,7 @@ public class UniversalController {
     }
 
     @CheckAccess(screen = "GLOBAL_FEEHEAD", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_HEAD_CREATE", entity = com.smsweb.sms.models.universal.Feehead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID, defaultReason = "Fee head created by staff")
     @PostMapping("/feehead")
     public String saveFeehead(@Valid @ModelAttribute("feehead") Feehead feehead, BindingResult result, Model model, RedirectAttributes ra) {
         log.info("Inside saveFeehead");
@@ -680,6 +681,7 @@ public class UniversalController {
     }
 
     @CheckAccess(screen = "GLOBAL_FEEHEAD", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_HEAD_EDIT", entity = com.smsweb.sms.models.universal.Feehead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID, defaultReason = "Fee head changed by staff")
     @PostMapping("/feehead/{id}")
     public String updateFeehead(@PathVariable("id") Long id, @Valid @ModelAttribute("feehead") Feehead feehead, BindingResult result, Model model, RedirectAttributes ra) {
         log.info("Inside updateFeehead");
@@ -703,6 +705,7 @@ public class UniversalController {
         return "redirect:/universal/feehead";
     }
     @CheckAccess(screen = "GLOBAL_FEEHEAD", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_HEAD_DELETE", entity = com.smsweb.sms.models.universal.Feehead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID, defaultReason = "Fee head deleted by staff")
     @PostMapping("/feehead/delete/{id}")
     public String deleteFeehead(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         log.info("Inside deleteFeehead");
@@ -740,6 +743,7 @@ public class UniversalController {
     }
 
     @CheckAccess(screen = "GLOBAL_DISCOUNTHEAD", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_HEAD_CREATE", entity = com.smsweb.sms.models.universal.Discounthead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID, defaultReason = "Discount head created by staff")
     @PostMapping("/discounthead")
     public String saveDiscounthead(@Valid @ModelAttribute("discounthead") Discounthead discounthead, BindingResult result, Model model, RedirectAttributes ra) {
         log.info("Inside saveDiscounthead");
@@ -774,6 +778,7 @@ public class UniversalController {
     }
 
     @CheckAccess(screen = "GLOBAL_DISCOUNTHEAD", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_HEAD_EDIT", entity = com.smsweb.sms.models.universal.Discounthead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID, defaultReason = "Discount head changed by staff")
     @PostMapping("/discounthead/{id}")
     public String updateDiscounthead(@PathVariable("id") Long id, @Valid @ModelAttribute("discounthead") Discounthead discounthead, BindingResult result, Model model, RedirectAttributes ra) {
         log.info("Inside updateDiscounthead");
@@ -797,6 +802,7 @@ public class UniversalController {
         return "redirect:/universal/discounthead";
     }
     @CheckAccess(screen = "GLOBAL_DISCOUNTHEAD", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "DISCOUNT_HEAD_DELETE", entity = com.smsweb.sms.models.universal.Discounthead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID, defaultReason = "Discount head deleted by staff")
     @PostMapping("/discounthead/delete/{id}")
     public String deleteDiscounthead(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         log.info("Inside deleteDiscounthead");
@@ -834,6 +840,7 @@ public class UniversalController {
     }
 
     @CheckAccess(screen = "GLOBAL_FINEHEAD", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FINE_HEAD_CREATE", entity = com.smsweb.sms.models.universal.Finehead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.ARG_ID, defaultReason = "Fine head created by staff")
     @PostMapping("/finehead")
     public String saveFinehead(@Valid @ModelAttribute("finehead") Finehead finehead, BindingResult result, Model model, RedirectAttributes ra) {
         log.info("Inside saveFinehead");
@@ -868,6 +875,7 @@ public class UniversalController {
     }
 
     @CheckAccess(screen = "GLOBAL_FINEHEAD", type = AccessType.EDIT)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FINE_HEAD_EDIT", entity = com.smsweb.sms.models.universal.Finehead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID, defaultReason = "Fine head changed by staff")
     @PostMapping("/finehead/{id}")
     public String updateFinehead(@PathVariable("id") Long id, @Valid @ModelAttribute("finehead") Finehead finehead, BindingResult result, Model model, RedirectAttributes ra) {
         log.info("Inside updateFinehead");
@@ -891,6 +899,7 @@ public class UniversalController {
         return "redirect:/universal/finehead";
     }
     @CheckAccess(screen = "GLOBAL_FINEHEAD", type = AccessType.DELETE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FINE_HEAD_DELETE", entity = com.smsweb.sms.models.universal.Finehead.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID, defaultReason = "Fine head deleted by staff")
     @PostMapping("/finehead/delete/{id}")
     public String deleteFinehead(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         log.info("Inside deleteFinehead");

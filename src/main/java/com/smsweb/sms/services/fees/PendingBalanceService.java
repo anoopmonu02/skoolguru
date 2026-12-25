@@ -34,6 +34,11 @@ import java.util.*;
 @Service
 public class PendingBalanceService {
 
+    // Single source of receipt numbers (locked counter).
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReceiptNumberService receiptNumberService;
+
+
     private static final Logger log = LoggerFactory.getLogger(PendingBalanceService.class);
 
     private final FeeSubmissionRepository    feeSubmissionRepository;
@@ -333,14 +338,8 @@ public class PendingBalanceService {
 
     @Transactional
     protected String generateReceiptNumber(String branchCode) {
-        int currentYear = Year.now().getValue();
-        ReceiptSequence sequence = receiptSequenceRepository
-                .findByBranchCodeAndYear(branchCode, currentYear)
-                .orElse(new ReceiptSequence(branchCode, 0, currentYear));
-        int next = sequence.getCurrentValue() + 1;
-        sequence.setCurrentValue(next);
-        receiptSequenceRepository.save(sequence);
-        return String.format("%s/%d/%d", branchCode, currentYear, next);
+        // Locked counter shared with fee submission (no duplicate receipt numbers) - see ReceiptNumberService.
+        return receiptNumberService.next(branchCode);
     }
 
     /**

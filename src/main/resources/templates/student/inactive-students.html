@@ -200,7 +200,7 @@
               <td th:text="${academicStudent.student.motherName}"></td>
               <td th:text="${academicStudent.student.fatherName}"></td>
               <td class="mobile-cell" th:data-order="${academicStudent.student.mobile1}" th:text="${academicStudent.student.mobile1}"></td>
-              <td class="email-cell" th:text="${academicStudent.student.getUserEntity().getEmail()}"></td>
+              <td class="email-cell" th:text="${academicStudent.student.getUserEntity() != null} ? ${sdm.email(academicStudent.student.getUserEntity().getEmail())} : ''"></td>
               <td th:text="${academicStudent.student.address}"></td>
               <td th:text="${academicStudent.student.status}"></td>
               <td th:text="${#dates.format(academicStudent.student.lastUpdated, 'dd/MMM/yyyy')}"></td>

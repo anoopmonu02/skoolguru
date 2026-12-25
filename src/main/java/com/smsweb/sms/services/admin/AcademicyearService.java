@@ -81,7 +81,7 @@ public class AcademicyearService {
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             return "Cannot delete: this academic year has linked data (students, fees, mappings, etc.). Remove all related data first.";
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in AcademicyearService.delete", e);
             return "Error: " + e.getMessage();
         }
     }
@@ -117,7 +117,7 @@ public class AcademicyearService {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();  // Ideally, use a logger instead of printing stack trace
+            log.error("Unexpected error in AcademicyearService.saveAcademicYearIfNotFound", e);  // Ideally, use a logger instead of printing stack trace
         }
         return null;
     }

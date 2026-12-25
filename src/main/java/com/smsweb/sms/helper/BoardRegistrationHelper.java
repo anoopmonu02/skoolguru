@@ -35,6 +35,10 @@ import java.util.*;
  */
 @Component
 public class BoardRegistrationHelper {
+    // Server-side masking of Aadhaar / APAAR / account no. / email (see SensitiveDataMasker).
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smsweb.sms.services.security.SensitiveDataMasker sensitiveDataMasker;
+
 
     public static final String[] HEADER = {
             "SerialNumber", "CandidateName", "FatherName", "MotherName", "CandidateName_HIN",
@@ -125,8 +129,10 @@ public class BoardRegistrationHelper {
         }
 
         row.put("MobileNumber", nullSafe(s.getMobile1()));
-        row.put("AadhaarNumber", nullSafe(s.getAadharNo()));
-        row.put("EMAILID", (s.getUserEntity() != null) ? nullSafe(s.getUserEntity().getEmail()) : "");
+        // Masked unless the user has "View Sensitive Student Data" (admins have it): the
+        // board upload file needs the full values, so an admin should generate it.
+        row.put("AadhaarNumber", sensitiveDataMasker.aadhaar(s.getAadharNo()));
+        row.put("EMAILID", (s.getUserEntity() != null) ? sensitiveDataMasker.email(s.getUserEntity().getEmail()) : "");
 
         row.put("Address1", nullSafe(s.getAddress()));
         row.put("Address2", "");

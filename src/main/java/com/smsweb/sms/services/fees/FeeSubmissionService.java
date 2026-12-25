@@ -83,6 +83,10 @@ public class FeeSubmissionService {
     @Autowired
     private LinkedFeeHistoryService linkedFeeHistoryService;
 
+    // Single source of receipt numbers (locked counter). Field injection keeps the constructor unchanged.
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReceiptNumberService receiptNumberService;
+
     @Autowired
     public FeeSubmissionService(FeeSubmissionRepository feeSubmissionRepository, MonthmappingRepository monthmappingRepository, GradeRepository gradeRepository, AcademicStudentRepository academicStudentRepository,
                                 FullpaymentRepository fullpaymentRepository, FeemonthmapRepository feemonthmapRepository, FeeclassmapRepository feeclassmapRepository, DiscountclassmapRepository discountclassmapRepository,
@@ -597,7 +601,7 @@ public class FeeSubmissionService {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getPaidMonths", e);
             paidMonths.put("MonthError", e.getLocalizedMessage());
         }
         return paidMonths;
@@ -672,7 +676,7 @@ public class FeeSubmissionService {
             resultMap.put("paymentlist", lst);
             resultMap.put("feelist", lst1);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getFeeDetailsBasedOnMonth", e);
             resultMap.put("MonthError", e.getLocalizedMessage());
         }
         return resultMap;
@@ -833,7 +837,7 @@ public class FeeSubmissionService {
                 resultMap.put("discountdata", resultList);
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getDiscountDetailsBasedOnMonth", e);
             resultMap.put("MonthError", e.getLocalizedMessage());
         }
         return resultMap;
@@ -842,27 +846,8 @@ public class FeeSubmissionService {
     @Transactional
     public String generateReceiptNumber(String branchCode) {
         log.info("Inside generateReceiptNumber");
-        int currentYear = Year.now().getValue(); // Get the current year
-
-        // Fetch the sequence for the branch and current year
-        ReceiptSequence sequence = receiptSequenceRepository
-                .findByBranchCodeAndYear(branchCode, currentYear)
-                .orElse(new ReceiptSequence(branchCode, 0, currentYear));
-
-        // Increment the sequence value
-        int nextSequence = sequence.getCurrentValue() + 1;
-
-        // Update the currentValue in the database
-        sequence.setCurrentValue(nextSequence);
-        receiptSequenceRepository.save(sequence);
-
-        // Generate and return the receipt number
-        //int padding = (nextSequence < 10000) ? 4 : (nextSequence < 100000) ? 5 : 6;
-
-        //String paddedSequence = String.format("%0" + padding + "d", nextSequence);
-        //return String.format("%s/%04d/%d", branchCode, nextSequence, currentYear);
-        return String.format("%s/%d/%d", branchCode, currentYear, nextSequence);
-        //return String.format("%s-%d-%s", branchCode, currentYear, paddedSequence);
+        // Locked counter (no duplicate receipt numbers) - see ReceiptNumberService. Same format as before.
+        return receiptNumberService.next(branchCode);
     }
 
     @Transactional
@@ -1129,7 +1114,7 @@ public class FeeSubmissionService {
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.save", e);
             resultMap.put("student", null);
             resultMap.put("error", e.getLocalizedMessage());
         }
@@ -1496,7 +1481,7 @@ public class FeeSubmissionService {
                                             fineAmount = BigDecimal.valueOf(fine.getFineAmount()).multiply(BigDecimal.valueOf(fineMultiplier));
                                         }
                                     } catch (Exception e) {
-                                        e.printStackTrace();
+                                        log.error("Unexpected error in FeeSubmissionService.calculateFeeReminder", e);
                                         responseMap.put("error", "Error in calculating fine: "+e.getLocalizedMessage());
                                     }
                                     //Calculate Discount
@@ -1604,7 +1589,7 @@ public class FeeSubmissionService {
                                                 }
                                             }
                                         } catch (Exception e) {
-                                            e.printStackTrace();
+                                            log.error("Unexpected error in FeeSubmissionService.calculateFeeReminder", e);
                                             //responseMap.put("FINE_ERROR", "Error in calculating fine: "+e.getLocalizedMessage());
                                             responseMap.put("error", "Error in calculating fine: "+e.getLocalizedMessage());
                                         }
@@ -1664,7 +1649,7 @@ public class FeeSubmissionService {
             });
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateFeeReminder", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -1753,7 +1738,7 @@ public class FeeSubmissionService {
                 finalFineAmount = maxFineAmount;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateFine", e);
             finalFineAmount = -1;
             throw new RuntimeException("Error in calculating fine",e);
         }
@@ -1923,7 +1908,7 @@ public class FeeSubmissionService {
             }
         } catch (Exception e) {
             modelData.put("error", e.getLocalizedMessage());
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getFeeReceiptData", e);
         }
         log.debug("getFeeReceiptDataForModel result keys={}", modelData.keySet());
         return modelData;
@@ -2054,7 +2039,7 @@ public class FeeSubmissionService {
             log.debug("getFeeDetailsForReceipt - found={}", feesubmission != null);
             return feesubmission!=null? feesubmission : null;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getFeeDetailsForReceipt", e);
         }
         return null;
     }
@@ -2122,7 +2107,7 @@ public class FeeSubmissionService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateFeeSubmissionUserWise", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2172,7 +2157,7 @@ public class FeeSubmissionService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateFeeSubmissionForLoggedInUser", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2197,7 +2182,7 @@ public class FeeSubmissionService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateCancelledFees", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2223,7 +2208,7 @@ public class FeeSubmissionService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateTotalSubmittedFees", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2251,7 +2236,7 @@ public class FeeSubmissionService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateTotalSubmittedFeesGradeWise", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2411,7 +2396,7 @@ public class FeeSubmissionService {
                 responseMap.put("NO_PARAMS_FOUND","No selected parameters found.");
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getSubmittedFeeDetailForGrade", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2438,7 +2423,7 @@ public class FeeSubmissionService {
             }
             return depositedFeeList;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.setBlankForNotSubmittedMonth", e);
         }
         return null;
     }
@@ -2451,7 +2436,7 @@ public class FeeSubmissionService {
                 return totalFeeSubmitted;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.getTodayFeeCollection", e);
         }
         return BigDecimal.ZERO;
     }
@@ -2536,7 +2521,7 @@ public class FeeSubmissionService {
             }
 
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateTotalGradewiseFees", e);
         }
         return new ArrayList<>();
     }
@@ -2570,7 +2555,7 @@ public class FeeSubmissionService {
             log.debug("cancelSubmittedFeeForStudent responseMap keys={}", responseMap.keySet());
             //responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.cancelSubmittedFeeForStudent", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -2643,7 +2628,7 @@ public class FeeSubmissionService {
             }
             responseMap.put("finalData", finalDataMap);
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculateFeeSubmissionHeadWise", e);
             responseMap.put("error", e.getLocalizedMessage());
         }
         return responseMap;
@@ -3061,7 +3046,7 @@ public class FeeSubmissionService {
             result.put("grandPendingPercent",      grandPendingPercent);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionService.calculatePendingFeeSummary", e);
             result.put("error", "Error generating summary: " + e.getMessage());
         }
         return result;

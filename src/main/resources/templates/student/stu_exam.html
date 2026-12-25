@@ -814,7 +814,7 @@
                       <td>${escapeHtml(examSummary.academicStudent.student.studentName)}</td>
                       <td>${escapeHtml(examSummary.academicStudent.student.fatherName)}</td>
                       <td>${escapeHtml(examSummary.academicStudent.student.motherName)}</td>
-                      <td>${escapeHtml(examSummary.academicStudent.student.mobile1)}</td>
+                      <td>${SgMask.mobileHtml(examSummary.academicStudent.student.mobile1)}</td>
                       <td>${escapeHtml(srno)}</td>
                       <td>${escapeHtml(examSummary.examDetails.examination.examinationName)}</td>
                       <td>${formatDateManual(examSummary.examResultDate)}</td>
@@ -835,9 +835,9 @@
                     bottomEnd: { paging: { firstLast: false } },
                     top1Start: {
                         buttons: [
-                            { extend: 'excelHtml5', text: '<i class="bi bi-file-excel-fill text-success"></i>', titleAttr: 'Excel', title: 'Total Students Exam Result Data export', exportOptions: { columns: exportColumns } },
+                            { extend: 'excelHtml5', text: '<i class="bi bi-file-excel-fill text-success"></i>', titleAttr: 'Excel', title: 'Total Students Exam Result Data export', exportOptions: { columns: exportColumns, format: { body: SgMask.exportBody } } },
                             { extend: 'csvHtml5', text: '<i class="bi bi-filetype-csv text-info"></i>', titleAttr: 'CSV', title: 'Total Students Exam Result Data export' },
-                            { extend: 'pdfHtml5', text: '<i class="bi bi-file-pdf-fill text-danger"></i>', titleAttr: 'PDF', title: 'Total Students Exam Result Data export', exportOptions: { columns: exportColumns } },
+                            { extend: 'pdfHtml5', text: '<i class="bi bi-file-pdf-fill text-danger"></i>', titleAttr: 'PDF', title: 'Total Students Exam Result Data export', exportOptions: { columns: exportColumns, format: { body: SgMask.exportBody } } },
                             'colvis'
                         ]
                     }

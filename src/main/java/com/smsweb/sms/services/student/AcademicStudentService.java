@@ -197,7 +197,7 @@ public class AcademicStudentService {
         } catch (IllegalArgumentException e) {
             return "error#####Invalid UUID format: " + e.getMessage();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in AcademicStudentService.updateGradeSection", e);
             return "error#####" + e.getLocalizedMessage();
         }
     }

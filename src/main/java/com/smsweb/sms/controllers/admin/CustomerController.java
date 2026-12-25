@@ -124,7 +124,7 @@ public class CustomerController {
             }catch(Exception e){
                 model.addAttribute("picUploadError", "Could not upload pic: "+e.getLocalizedMessage());
                 model.addAttribute("provinces", customerService.getAllProvinces());
-                e.printStackTrace();
+                log.error("Unexpected error in CustomerController.saveCustomer", e);
                 ra.addFlashAttribute("imgerror",e.getLocalizedMessage());
                 return "admin/add-customer";
             }
@@ -198,7 +198,7 @@ public class CustomerController {
             }catch(Exception e){
                 model.addAttribute("picUploadError", "Could not upload pic: "+e.getLocalizedMessage());
                 model.addAttribute("provinces", customerService.getAllProvinces());
-                e.printStackTrace();
+                log.error("Unexpected error in CustomerController.updateCustomer", e);
                 ra.addFlashAttribute("imgerror",e.getLocalizedMessage());
                 return "admin/edit-customer";
             }

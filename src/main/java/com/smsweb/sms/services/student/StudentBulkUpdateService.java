@@ -51,6 +51,10 @@ import java.util.regex.Pattern;
  */
 @Service
 public class StudentBulkUpdateService {
+    // Server-side masking of Aadhaar / APAAR / account no. / email (see SensitiveDataMasker).
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smsweb.sms.services.security.SensitiveDataMasker sensitiveDataMasker;
+
 
     private static final Logger log = LoggerFactory.getLogger(StudentBulkUpdateService.class);
 
@@ -159,7 +163,7 @@ public class StudentBulkUpdateService {
                         ? lookupIdName(s.getBank().getId(), s.getBank().getBankName()) : null);
                 values.put("branchName", nvl(s.getBranchName()));
                 values.put("ifscCode", nvl(s.getIfscCode()));
-                values.put("accountNo", nvl(s.getAccountNo()));
+                values.put("accountNo", sensitiveDataMasker.account(s.getAccountNo()));
                 break;
             case "MOBILE1_MOBILE2":
                 values.put("mobile1", nvl(s.getMobile1()));
@@ -172,19 +176,19 @@ public class StudentBulkUpdateService {
                 values.put("fatherOccupation", nvl(s.getFatherOccupation()));
                 break;
             case "EMAIL":
-                values.put("email", s.getUserEntity() != null ? nvl(s.getUserEntity().getEmail()) : "");
+                values.put("email", s.getUserEntity() != null ? sensitiveDataMasker.email(s.getUserEntity().getEmail()) : "");
                 break;
             case "DISTANCE_FROM_SCHOOL":
                 values.put("distanceFromSchool", s.getDistanceFromSchool());
                 break;
             case "AADHAR_NO":
-                values.put("aadharNo", nvl(s.getAadharNo()));
+                values.put("aadharNo", sensitiveDataMasker.aadhaar(s.getAadharNo()));
                 break;
             case "PEN_NO":
                 values.put("penNo", nvl(s.getPenNo()));
                 break;
             case "APAAR_ID":
-                values.put("apaarId", nvl(s.getApaarId()));
+                values.put("apaarId", sensitiveDataMasker.apaar(s.getApaarId()));
                 break;
             case "BLOOD_GROUP":
                 values.put("bloodGroup", nvl(s.getBloodGroup()));
@@ -343,7 +347,8 @@ public class StudentBulkUpdateService {
                 if (bankId == null) return "Please select a Bank.";
                 Bank bank = bankRepository.findById(bankId).orElse(null);
                 if (bank == null) return "Selected Bank no longer exists.";
-                String accountNo = str(values.get("accountNo"));
+                // A masked value sent back untouched keeps the saved number.
+                String accountNo = sensitiveDataMasker.keepIfUnchanged(str(values.get("accountNo")), s.getAccountNo());
                 String ifsc = str(values.get("ifscCode"));
                 if (!accountNo.isBlank() && !DIGITS_ONLY.matcher(accountNo).matches()) {
                     return "Account number must contain digits only.";
@@ -390,7 +395,7 @@ public class StudentBulkUpdateService {
                 return null;
             }
             case "EMAIL": {
-                String email = str(values.get("email"));
+                String email = sensitiveDataMasker.keepIfUnchanged(str(values.get("email")), s.getUserEntity() != null ? s.getUserEntity().getEmail() : null);
                 if (!EMAIL_PATTERN.matcher(email).matches()) return "Please enter a valid email address.";
                 if (s.getUserEntity() == null) return "This student has no login account to update.";
                 UserEntity existingByEmail = userRepository.findByEmail(email);
@@ -412,7 +417,7 @@ public class StudentBulkUpdateService {
                 return null;
             }
             case "AADHAR_NO": {
-                String v = str(values.get("aadharNo"));
+                String v = sensitiveDataMasker.keepIfUnchanged(str(values.get("aadharNo")), s.getAadharNo());
                 if (!v.isBlank() && !v.matches("^[0-9]{12}$")) return "Aadhar number must be exactly 12 digits.";
                 s.setAadharNo(v);
                 studentRepository.save(s);
@@ -426,7 +431,7 @@ public class StudentBulkUpdateService {
                 return null;
             }
             case "APAAR_ID": {
-                String v = str(values.get("apaarId"));
+                String v = sensitiveDataMasker.keepIfUnchanged(str(values.get("apaarId")), s.getApaarId());
                 if (!v.isBlank() && !v.matches("^[0-9]{12}$")) return "Apaar Id must be exactly 12 digits.";
                 s.setApaarId(v);
                 studentRepository.save(s);

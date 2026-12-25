@@ -156,7 +156,7 @@ public class EmployeeController extends BaseController {
             }
             //TODO - if admin logged in then get the value of school
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeController.getAddEmployeeForm", e);
         }*/
 
         return "employee/add-employee";
@@ -171,7 +171,7 @@ public class EmployeeController extends BaseController {
                 return true;
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeController.isSuperAdminLoggedIn", e);
         }
         return false;
     }
@@ -185,7 +185,7 @@ public class EmployeeController extends BaseController {
             }
             return false;
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeController.isAdminLogin", e);
         }
         return false;
     }
@@ -205,7 +205,7 @@ public class EmployeeController extends BaseController {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error in EmployeeController.saveEmployee", e);
             existingEmployee = null;
         }
         if(result.hasErrors()){
@@ -232,20 +232,20 @@ public class EmployeeController extends BaseController {
             return "redirect:/employee/employee-list";
         } catch(FileFormatException ffe){
             model.addAttribute("error", ffe.getMessage());
-            ffe.printStackTrace();
+            log.error("Unexpected error in EmployeeController.saveEmployee", ffe);
             return returnStr;
         } catch(FileSizeLimitExceededException ffle){
             model.addAttribute("error", ffle.getMessage());
-            ffle.printStackTrace();
+            log.error("Unexpected error in EmployeeController.saveEmployee", ffle);
             return returnStr;
         } catch(UniqueConstraintsException ue){
             model.addAttribute("error", ue.getMessage());
-            ue.printStackTrace();
+            log.error("Unexpected error in EmployeeController.saveEmployee", ue);
             return returnStr;
         } catch(Exception ex){
             model.addAttribute("error", "Error in saving employee!"+ex.getMessage());
             redirectAttributes.addFlashAttribute("error", "Error in saving employee!"+ex.getMessage());
-            ex.printStackTrace();
+            log.error("Unexpected error in EmployeeController.saveEmployee", ex);
             return returnStr;
         }
     }

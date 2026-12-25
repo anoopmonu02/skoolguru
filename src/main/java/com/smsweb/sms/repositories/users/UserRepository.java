@@ -17,7 +17,21 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     boolean existsByUsername(String superAdminUsername);
 
 
-    UserEntity findByEmail(String email);
+    /**
+     * Emails are stored encrypted (random IV), so they cannot be matched in SQL. This looks the
+     * user up by users.email_hash instead; callers keep passing the plain email as before.
+     * Same case-insensitive match as the old latin1 column. Returns null when not found or
+     * when no encryption key is configured.
+     */
+    default UserEntity findByEmail(String email) {
+        com.smsweb.sms.services.security.SensitiveDataCipher c =
+                com.smsweb.sms.services.security.SensitiveDataCipher.current();
+        if (email == null || email.isBlank() || c == null || !c.isConfigured()) return null;
+        return findFirstByEmailHash(c.searchHash(email));
+    }
+
+    /** Use findByEmail(plainEmail); this takes the fingerprint, not an email. */
+    UserEntity findFirstByEmailHash(String emailHash);
 
     @Query("SELECT u FROM UserEntity u JOIN FETCH u.roles")
     List<UserEntity> findAllWithRoles();

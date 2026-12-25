@@ -38,6 +38,12 @@ import org.slf4j.LoggerFactory;
 @Controller
 @RequestMapping("/fees")
 public class FeeSubmissionController extends BaseController {
+
+    // Phase A server-side fee recalculation (Dec 2026). Separate from FeeSubmissionService.save():
+    // LOG mode only writes mismatches to the log; ENFORCE mode rejects them before saving.
+    @Autowired
+    private com.smsweb.sms.services.fees.FeeAmountVerifier feeAmountVerifier;
+
     private static final Logger log = LoggerFactory.getLogger(FeeSubmissionController.class);
 
 
@@ -147,6 +153,7 @@ public class FeeSubmissionController extends BaseController {
     }
 
     @CheckAccess(screen = "FEE_SUBMIT", type = AccessType.CREATE)
+    @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_SUBMIT", entity = com.smsweb.sms.models.fees.FeeSubmission.class)
     @PostMapping("/feesubmit")
     public String saveFeeSubmission(HttpServletRequest request, RedirectAttributes redirectAttributes, Model model){
         log.info("Inside saveFeeSubmission");
@@ -155,6 +162,13 @@ public class FeeSubmissionController extends BaseController {
             log.debug("saveFeeSubmission request params: {}", paramMap.keySet());
             School school = (School)model.getAttribute("school");
             AcademicYear academicYear = (AcademicYear) model.getAttribute("academicYear");
+            // Server-side recalculation of the amounts (never throws; LOG mode never blocks).
+            com.smsweb.sms.services.fees.FeeAmountVerifier.Outcome verification = feeAmountVerifier.check(
+                    paramMap, school, academicYear, request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : null);
+            if (verification.reject()) {
+                redirectAttributes.addFlashAttribute("error", verification.message());
+                return "redirect:" + feeFormPath(request);
+            }
             Map responseMap = feeSubmissionService.save(paramMap, school, academicYear);
             if(responseMap!=null){
                 if(responseMap.containsKey("fee_submission_not_allowed")){
@@ -170,13 +184,28 @@ public class FeeSubmissionController extends BaseController {
                     AcademicStudent student = (AcademicStudent)responseMap.get("student");
                     redirectAttributes.addFlashAttribute("success","Fees Submitted for: "+student.getStudent().getStudentName());
                     Long newFeeId = ((Number) responseMap.get("feeid")).longValue();
+                    com.smsweb.sms.services.audit.AuditContext.entityId(newFeeId); // audit log: the receipt just created
                     return "redirect:/fees/receipt-print-neo/"+receiptIdCodec.encode(newFeeId);
                 }
             }
         }catch(Exception e){
-            e.printStackTrace();
+            log.error("Unexpected error in FeeSubmissionController.saveFeeSubmission", e);
         }
         return "redirect:/fees/fee-submit-form";
+    }
+
+    /**
+     * The fee form the user submitted from (Fee Submission or Fee Submission Neo), so a rejected
+     * submission shows its message on the same screen. Only these known paths are accepted; the
+     * Referer header is never used as a redirect target directly.
+     */
+    private String feeFormPath(HttpServletRequest request) {
+        String referer = request.getHeader("Referer");
+        if (referer != null) {
+            if (referer.contains("/fees/fee-submit-form-neo")) return "/fees/fee-submit-form-neo";
+            if (referer.contains("/fees/fee-submit-form-new")) return "/fees/fee-submit-form-new";
+        }
+        return "/fees/fee-submit-form";
     }
 
     @CheckAccess(screen = "FEE_RECEIPT_PRINT", type = AccessType.VIEW)
@@ -298,7 +327,7 @@ public class FeeSubmissionController extends BaseController {
             }
             model.addAttribute("monthOrder", monthOrder);
         }catch(Exception e){
-            e.printStackTrace();        }
+            log.error("Unexpected error in FeeSubmissionController.userwiseCollection", e);        }
 
         return "fees/fees_user_collection";
     }
@@ -325,7 +354,7 @@ public class FeeSubmissionController extends BaseController {
             }
             model.addAttribute("monthOrder", monthOrder);
         }catch(Exception e){
-            e.printStackTrace();        }
+            log.error("Unexpected error in FeeSubmissionController.ownCollection", e);        }
 
         return "fees/fees_own_collection";
     }
@@ -350,7 +379,7 @@ public class FeeSubmissionController extends BaseController {
             model.addAttribute("sections",sectionService.getAllSections());
             model.addAttribute("mediums", mediumService.getAllMediums());
         }catch(Exception e){
-            e.printStackTrace();        }
+            log.error("Unexpected error in FeeSubmissionController.headwiseCollectionSummary", e);        }
 
         return "fees/fees_head_wise_collection";
     }
