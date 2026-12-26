@@ -644,3 +644,39 @@ button.logout-btn.dropdown-item { width: 100%; }
     display: inline-flex;
     gap: 5px;
 }
+
+/* Wings: class checklist as an even grid; rows are added as classes increase. */
+.inline-panel.wing-panel.open { max-height: 200vh; }
+.wing-classes {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+.wing-class {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+    font-size: .875rem;
+    cursor: pointer;
+}
+.wing-class:hover { border-color: var(--accent); }
+.wing-class:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
+.wing-class:has(input:disabled) { opacity: .5; cursor: not-allowed; border-color: var(--border-color); }
+.wing-actions { display: flex; justify-content: center; gap: 8px; }
+@media (max-width: 991.98px) { .wing-classes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .wing-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Report header (components/print-header.html) */
+.print-header { display: flex; align-items: center; gap: 16px; text-align: center; }
+.print-header-logo { width: 84px; height: 84px; object-fit: contain; flex-shrink: 0; }
+.print-header-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.print-header-name { font-size: 22px; font-weight: 800; line-height: 1.25; }
+.print-header-sub { font-weight: 600; }
+.print-header-contact { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 16px; }
+/* The preview stays black on white in dark mode too, like the paper. */
+.print-header-preview { background: #fff; color: #111; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; }

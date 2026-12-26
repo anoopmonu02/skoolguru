@@ -1,10 +1,12 @@
 package com.smsweb.sms.controllers.admin;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import com.smsweb.sms.config.permission.CheckAccess;
 import com.smsweb.sms.models.permission.AccessType;
 import com.smsweb.sms.config.AcademicYearHolder;
 import com.smsweb.sms.config.SchoolHolder;
 import com.smsweb.sms.controllers.BaseController;
+import com.smsweb.sms.models.exam.ExamType;
 import com.smsweb.sms.exceptions.ObjectNotDeleteException;
 import com.smsweb.sms.exceptions.ObjectNotSaveException;
 import com.smsweb.sms.exceptions.UniqueConstraintsException;
@@ -33,6 +35,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -2025,6 +2028,29 @@ public class GlobalController extends BaseController {
         return "redirect:/admin/examinations";
     }
 
+    @CheckAccess(screen = "ADMIN_EXAM", type = AccessType.EDIT)
+    @PostMapping("/examination/update/{id}")
+    public String updateExamination(@PathVariable("id") String uuid,
+                                    @RequestParam String examinationName,
+                                    @RequestParam(required = false) String localName,
+                                    @RequestParam(required = false) ExamType examType,
+                                    @RequestParam(required = false) String remarks,
+                                    RedirectAttributes redirectAttributes){
+        log.info("Inside updateExamination");
+        try{
+            examinationService.update(uuid, examinationName, localName, examType, remarks);
+            redirectAttributes.addFlashAttribute("success", "Examination updated successfully.");
+        }catch(IllegalArgumentException e){
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }catch(UniqueConstraintsException e){
+            redirectAttributes.addFlashAttribute("error", "An examination with this name already exists.");
+        }catch(Exception e){
+            log.error("Error updating examination", e);
+            redirectAttributes.addFlashAttribute("error", "Error in saving. Please try again.");
+        }
+        return "redirect:/admin/examinations";
+    }
+
     @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.VIEW)
     @GetMapping("/examinations-date")
     public String getExaminationsDate(Model model){
@@ -2058,37 +2084,85 @@ public class GlobalController extends BaseController {
     @PostMapping("/examination-details")
     public String save(@Valid @ModelAttribute("examDetails")ExamDetails examDetails, BindingResult result, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside save");
-        model.addAttribute("examinations", examinationService.getAllExamination());
-        if(result.hasErrors()){
-            // Was the raw FieldError object - see the identical comment on
-            // Fee Date's save() for why this is now a plain message string.
-            model.addAttribute("error", result.getFieldError() != null ? result.getFieldError().getDefaultMessage() : "Please check the highlighted fields.");
-            //model.addAttribute("examinations", examinationService.getAllExamination());
-            return "admin/add-examination-details";
+        // Every outcome goes back to the list page, with a message.
+        String listPage = "redirect:/admin/examinations-date";
+        if(examDetails.getExamination() == null){
+            redirectAttributes.addFlashAttribute("error", "Select an examination.");
+            return listPage;
         }
+        if(result.hasErrors()){
+            FieldError fieldError = result.getFieldError();
+            redirectAttributes.addFlashAttribute("error", fieldError == null || fieldError.isBindingFailure()
+                    ? "Enter a valid start date and end date." : fieldError.getDefaultMessage());
+            return listPage;
+        }
+        if(examDetails.getExamEndDate().before(examDetails.getExamStartDate())){
+            redirectAttributes.addFlashAttribute("error", "End date cannot be before the start date.");
+            return listPage;
+        }
+        if(resultBeforeEnd(examDetails.getResultDate(), examDetails.getExamEndDate())){
+            redirectAttributes.addFlashAttribute("error", "Result date cannot be before the end date.");
+            return listPage;
+        }
+        String examName = examDetails.getExamination().getExaminationName();
+        String duplicate = examName + " is already added for this academic year. Delete it first to change its dates.";
         try{
             School school = (School)model.getAttribute("school");
             AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+            if(examinationService.getExamDetailById(examDetails.getExamination().getId(), academicYear.getId(), school.getId()) != null){
+                redirectAttributes.addFlashAttribute("error", duplicate);
+                return listPage;
+            }
             examDetails.setAcademicYear(academicYear);
             examDetails.setSchool(school);
             examDetails = examinationService.saveExamDetails(examDetails);
             log.info("Examination details saved: id={}", examDetails.getId());
             SimpleDateFormat sf = new SimpleDateFormat("dd/MMM/yyyy");
-            redirectAttributes.addFlashAttribute("success","Examination: "+examDetails.getExamination().getExaminationName()+" scheduled on: "+sf.format(examDetails.getExamDeclaredDate())+" successfully.");
-        }catch(DataIntegrityViolationException de){
-            model.addAttribute("error", "Duplicate entry for "+examDetails.getExamination().getExaminationName());
-            log.error("Duplicate examination details entry for {}", examDetails.getExamination().getExaminationName(), de);
-            return "admin/add-examination-details";
-        }catch(UniqueConstraintsException de){
-            model.addAttribute("error", "Duplicate entry for "+examDetails.getExamination().getExaminationName()+". "+de.getLocalizedMessage());
-            log.error("Duplicate examination details entry for {}", examDetails.getExamination().getExaminationName(), de);
-            return "admin/add-examination-details";
+            redirectAttributes.addFlashAttribute("success", "Examination: " + examName + " scheduled from "
+                    + sf.format(examDetails.getExamStartDate()) + " to " + sf.format(examDetails.getExamEndDate()) + ".");
+        }catch(UniqueConstraintsException | DataIntegrityViolationException de){
+            log.warn("Duplicate examination details entry for {}", examName, de);
+            redirectAttributes.addFlashAttribute("error", duplicate);
         }catch(Exception e){
-            model.addAttribute("error", "Error in saving: "+e.getLocalizedMessage());
             log.error("Error saving examination details", e);
-            return "admin/add-examination-details";
+            redirectAttributes.addFlashAttribute("error", "Error in saving. Please try again.");
         }
-        return "redirect:/admin/examinations-date";
+        return listPage;
+    }
+
+    private static boolean resultBeforeEnd(java.time.LocalDate result, Date end){
+        return result != null && result.isBefore(end.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate());
+    }
+
+    /** Changes the dates of an exam of this branch and session (the exam itself cannot be changed). */
+    @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.EDIT)
+    @PostMapping("/examination-details/update/{uuid}")
+    public String updateExaminationDates(@PathVariable("uuid") String uuid,
+                                         @RequestParam @DateTimeFormat(pattern = "dd/MMM/yyyy") Date examStartDate,
+                                         @RequestParam @DateTimeFormat(pattern = "dd/MMM/yyyy") Date examEndDate,
+                                         @RequestParam(required = false) @DateTimeFormat(pattern = "dd/MMM/yyyy") java.time.LocalDate resultDate,
+                                         Model model, RedirectAttributes redirectAttributes){
+        String listPage = "redirect:/admin/examinations-date";
+        if(examEndDate.before(examStartDate)){
+            redirectAttributes.addFlashAttribute("error", "End date cannot be before the start date.");
+            return listPage;
+        }
+        if(resultBeforeEnd(resultDate, examEndDate)){
+            redirectAttributes.addFlashAttribute("error", "Result date cannot be before the end date.");
+            return listPage;
+        }
+        try{
+            School school = (School)model.getAttribute("school");
+            AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+            boolean found = examinationService.updateExamDates(uuid, school.getId(), academicYear.getId(),
+                    examStartDate, examEndDate, resultDate);
+            redirectAttributes.addFlashAttribute(found ? "success" : "error",
+                    found ? "Exam dates updated." : "Examination detail not found.");
+        }catch(Exception e){
+            log.error("Error updating exam dates", e);
+            redirectAttributes.addFlashAttribute("error", "Error in saving. Please try again.");
+        }
+        return listPage;
     }
 
     // Converted from @ResponseBody JSON to a plain redirect + flash message -
@@ -2105,7 +2179,9 @@ public class GlobalController extends BaseController {
                 redirectAttributes.addFlashAttribute("error", "Failed to delete examination detail.");
             }
         }catch(Exception e){
-            redirectAttributes.addFlashAttribute("error", "Error in deletion: " + e.getLocalizedMessage());
+            log.warn("Could not delete examination detail {}", uuid, e);
+            redirectAttributes.addFlashAttribute("error",
+                    "This exam has a grade setup, timetable, roll numbers or results, so it cannot be deleted.");
         }
         return "redirect:/admin/examinations-date";
     }

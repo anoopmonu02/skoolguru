@@ -15,7 +15,7 @@
              that file for the fuller explanatory comments. No inline Edit:
              Examination Dates never had an Edit feature server-side either. -->
         <div class="page-header page-header-row">
-          <h1 class="page-header-title">Examination Declared Date
+          <h1 class="page-header-title">Exam Details
             <span class="header-count-badge" th:text="${#lists.size(examinations ?: {})}">0</span>
           </h1>
           <div class="page-header-actions">
@@ -35,8 +35,12 @@
                 <option value="">Select Examination</option>
                 <option th:each="exam : ${examinationOptions}" th:value="${exam.id}" th:text="${exam.examinationName}">Examination</option>
               </select>
-              <input type="text" class="form-control form-control-sm" id="ed_date" placeholder="Exam date"
-                     autocomplete="off" th:field="*{examDeclaredDate}" style="flex:1 1 130px"/>
+              <input type="text" class="form-control form-control-sm" id="ed_start" placeholder="Start date" aria-label="Start date"
+                     autocomplete="off" th:field="*{examStartDate}" style="flex:1 1 130px"/>
+              <input type="text" class="form-control form-control-sm" id="ed_end" placeholder="End date" aria-label="End date"
+                     autocomplete="off" th:field="*{examEndDate}" style="flex:1 1 130px"/>
+              <input type="text" class="form-control form-control-sm" id="ed_result" placeholder="Result date (optional)" aria-label="Result date"
+                     autocomplete="off" th:field="*{resultDate}" style="flex:1 1 150px"/>
               <input type="text" class="form-control form-control-sm" id="ed_desc" placeholder="Description (optional)"
                      autocomplete="off" th:field="*{remarks}"/>
               <div class="inline-panel-actions">
@@ -65,10 +69,13 @@
             <div class="config-row row-view" th:attr="data-name=${#strings.toLowerCase(exam.examination.examinationName)}">
               <div class="config-row-icon"><i class="bi bi-calendar-check"></i></div>
               <div class="config-row-text">
-                <div class="config-row-name" th:text="${exam.examination.examinationName} + ' — ' + ${#dates.format(exam.examDeclaredDate, 'dd/MMM/yyyy')}"></div>
+                <div class="config-row-name" th:text="|${exam.examination.examinationName} — ${#dates.format(exam.examStartDate, 'dd/MMM/yyyy')} to ${#dates.format(exam.examEndDate, 'dd/MMM/yyyy')}|"></div>
+                <div class="config-row-meta" th:if="${exam.resultDate != null}" th:text="|Result on ${#temporals.format(exam.resultDate, 'dd/MMM/yyyy')}|"></div>
                 <div class="config-row-meta" th:if="${exam.remarks != null and !#strings.isEmpty(exam.remarks)}" th:text="${exam.remarks}"></div>
               </div>
               <div class="config-row-actions">
+                <button sms:access="ADMIN_EXAM_DATE:EDIT" type="button" class="config-icon-btn" title="Change dates"
+                        th:attr="data-dates=${exam.uuid}"><i class="bi bi-pencil"></i></button>
                 <form sms:access="ADMIN_EXAM_DATE:DELETE" th:action="@{/admin/examinations-detail/delete/{id}(id=${exam.uuid})}" method="post" style="display:contents;">
                   <button type="submit" class="config-icon-btn danger" title="Delete"
                           onclick="return confirm('Are you sure you want to delete this record?')">
@@ -76,6 +83,19 @@
                   </button>
                 </form>
               </div>
+            </div>
+            <div sms:access="ADMIN_EXAM_DATE:EDIT" class="config-row d-none" th:id="'dates-' + ${exam.uuid}" style="background:var(--accent-light)">
+              <div class="config-row-icon"><i class="bi bi-pencil"></i></div>
+              <form th:action="@{/admin/examination-details/update/{id}(id=${exam.uuid})}" method="post" class="d-flex flex-wrap align-items-end gap-2 flex-grow-1">
+                <label class="small fw-bold">Start date
+                  <input type="text" class="form-control form-control-sm ed-pick" name="examStartDate" required autocomplete="off" th:value="${#dates.format(exam.examStartDate, 'dd/MMM/yyyy')}"></label>
+                <label class="small fw-bold">End date
+                  <input type="text" class="form-control form-control-sm ed-pick" name="examEndDate" required autocomplete="off" th:value="${#dates.format(exam.examEndDate, 'dd/MMM/yyyy')}"></label>
+                <label class="small fw-bold">Result date
+                  <input type="text" class="form-control form-control-sm ed-pick" name="resultDate" autocomplete="off" th:value="${exam.resultDate == null ? '' : #temporals.format(exam.resultDate, 'dd/MMM/yyyy')}"></label>
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" th:attr="data-dates=${exam.uuid}">Cancel</button>
+              </form>
             </div>
           </th:block>
           </div>
@@ -93,6 +113,13 @@
   <link type="text/css" rel="stylesheet" th:href="@{/css/flatpickr.min.css}"/>
   <script th:src="@{/js/flatpickr.js}"></script>
   <script th:inline="none">
+    document.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-dates]');
+      if (!button) { return; }
+      var edit = document.getElementById('dates-' + button.dataset.dates);
+      edit.classList.toggle('d-none');
+      edit.previousElementSibling.classList.toggle('d-none');
+    });
     function toggleAddPanel() {
       document.getElementById('addPanel').classList.toggle('open');
     }
@@ -126,7 +153,12 @@
       if (examDateSuccessMessage) showMsg("success", examDateSuccessMessage, "Success");
       if (examDateErrorMessage)   showMsg("error", examDateErrorMessage, "Error");
 
-      flatpickr("#ed_date", { dateFormat: "d/M/Y" });
+      // The end date cannot be picked before the start date.
+      const endPicker = flatpickr("#ed_end", { dateFormat: "d/M/Y" });
+      flatpickr("#ed_result, .ed-pick", { dateFormat: "d/M/Y" });
+      flatpickr("#ed_start", { dateFormat: "d/M/Y", onChange: function (dates) {
+        endPicker.set("minDate", dates[0] || null);
+      }});
     });
   </script>
 </section>
