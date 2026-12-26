@@ -178,6 +178,7 @@
 
         <ul class="nav" id="configTabs" role="tablist">
           <li class="nav-item"><button class="nav-link active" id="tab-general-btn" type="button" data-pane="pane-general"><i class="bi bi-gear"></i>General</button></li>
+          <li class="nav-item"><button class="nav-link" id="tab-examination-btn" type="button" data-pane="pane-examination"><i class="bi bi-journal-check"></i>Examination</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-mobile-btn" type="button" data-pane="pane-mobile"><i class="bi bi-phone"></i>Mobile App</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-discount-btn" type="button" data-pane="pane-discount"><i class="bi bi-percent"></i>Discount</button></li>
           <li class="nav-item"><button class="nav-link" id="tab-email-btn" type="button" data-pane="pane-email"><i class="bi bi-envelope-at"></i>Email Account</button></li>
@@ -192,6 +193,7 @@
              th:data-url="@{/admin/app-config/general/receipt-prefix}"
              th:data-current="${receiptPrefix}" th:data-year="${receiptYear}"
              th:data-next="${receiptNextPreview}" th:data-max="${receiptPrefixMaxLength}">
+          <div th:replace="~{admin/config-tabs/school-profile-card :: card}"></div>
           <div class="card config-card" style="height:auto">
             <div class="card-header py-3 d-flex align-items-center">
               <span><i class="bi bi-receipt me-2 text-primary"></i>Receipt number</span>
@@ -396,6 +398,9 @@
           </div>
         </div>
 
+        <!-- ═══════════════ EXAMINATION TAB ═══════════════ -->
+        <div th:replace="~{admin/config-tabs/exam-tab :: pane}"></div>
+
         <!-- ═══════════════ EMAIL ACCOUNT TAB ═══════════════ -->
         <div th:replace="~{admin/config-tabs/email-tab :: pane}"></div>
 
@@ -514,7 +519,7 @@
   <script type="text/javascript" th:inline="none">
   document.addEventListener('DOMContentLoaded', function () {
     var tabButtons = document.querySelectorAll('#configTabs button[data-pane]');
-    var hashes = { 'pane-general': '', 'pane-mobile': '#mobile', 'pane-discount': '#discount', 'pane-email': '#email', 'pane-backup': '#backup',
+    var hashes = { 'pane-general': '', 'pane-examination': '#examination', 'pane-mobile': '#mobile', 'pane-discount': '#discount', 'pane-email': '#email', 'pane-backup': '#backup',
                    'pane-notifications': '#notifications', 'pane-dues': '#dues', 'pane-birthday': '#birthday' };
     function showPane(paneId) {
       tabButtons.forEach(function (b) { b.classList.toggle('active', b.dataset.pane === paneId); });

@@ -4,6 +4,7 @@ import com.smsweb.sms.exceptions.ObjectNotSaveException;
 import com.smsweb.sms.exceptions.UniqueConstraintsException;
 import com.smsweb.sms.models.admin.ExamDetails;
 import com.smsweb.sms.models.admin.Examination;
+import com.smsweb.sms.models.exam.ExamType;
 import com.smsweb.sms.repositories.admin.ExamDetailsRepository;
 import com.smsweb.sms.repositories.admin.ExaminationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,7 @@ public class ExaminationService {
 
     public Examination save(Examination examination){
         log.info("Inside save");
+        examination.setLocalName(blankToNull(examination.getLocalName()));
         try{
             return examinationRepository.save(examination);
         }catch(DataIntegrityViolationException de){
@@ -41,6 +43,30 @@ public class ExaminationService {
         }catch(Exception e){
             throw new ObjectNotSaveException("Unable to save examination", e);
         }
+    }
+
+    public Examination update(String uuid, String name, String localName, ExamType examType, String remarks){
+        log.info("Inside update");
+        if (name == null || name.isBlank() || name.trim().length() > 255) {
+            throw new IllegalArgumentException("Enter an examination name (up to 255 characters).");
+        }
+        if (localName != null && localName.trim().length() > 100) {
+            throw new IllegalArgumentException("Local name should not exceed 100 characters.");
+        }
+        if (remarks != null && remarks.length() > 500) {
+            throw new IllegalArgumentException("Remark should not exceed 500 characters.");
+        }
+        Examination examination = examinationRepository.findByUuid(UUID.fromString(uuid))
+                .orElseThrow(() -> new IllegalArgumentException("Examination not found."));
+        examination.setExaminationName(name.trim());
+        examination.setLocalName(localName);
+        examination.setExamType(examType);
+        examination.setRemarks(remarks);
+        return save(examination);
+    }
+
+    private static String blankToNull(String value){
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public String deleteExamination(String uuid){
@@ -68,6 +94,19 @@ public class ExaminationService {
         }catch(Exception e){
             throw new ObjectNotSaveException("Unable to save examination details", e);
         }
+    }
+
+    public boolean updateExamDates(String uuid, Long schoolId, Long academicYearId, java.util.Date start,
+                                   java.util.Date end, java.time.LocalDate resultDate){
+        return examDetailsRepository.findByUuid(UUID.fromString(uuid))
+                .filter(e -> e.getSchool().getId().equals(schoolId) && e.getAcademicYear().getId().equals(academicYearId))
+                .map(e -> {
+                    e.setExamStartDate(start);
+                    e.setExamEndDate(end);
+                    e.setResultDate(resultDate);
+                    examDetailsRepository.save(e);
+                    return true;
+                }).orElse(false);
     }
 
     public String deleteExamDetails(String uuid){

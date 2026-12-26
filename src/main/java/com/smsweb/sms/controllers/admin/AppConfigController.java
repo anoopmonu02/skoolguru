@@ -4,6 +4,8 @@ import com.smsweb.sms.models.admin.School;
 import com.smsweb.sms.services.admin.MaintenanceModeService;
 import com.smsweb.sms.services.admin.ReceiptPrefixConfigService;
 import com.smsweb.sms.services.admin.SiblingDiscountConfigService;
+import com.smsweb.sms.services.exam.ExamSettingsService;
+import com.smsweb.sms.services.exam.PrintHeaderService;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,9 +48,17 @@ public class AppConfigController {
     private final SiblingDiscountConfigService siblingDiscountConfigService;
     private final ReceiptPrefixConfigService receiptPrefixConfigService;
 
-    public AppConfigController(MaintenanceModeService maintenanceModeService,
+    private final PrintHeaderService printHeaderService;
+
+    private final ExamSettingsService examSettingsService;
+
+    public AppConfigController(ExamSettingsService examSettingsService,
+                               PrintHeaderService printHeaderService,
+                               MaintenanceModeService maintenanceModeService,
                                SiblingDiscountConfigService siblingDiscountConfigService,
                                ReceiptPrefixConfigService receiptPrefixConfigService) {
+        this.examSettingsService = examSettingsService;
+        this.printHeaderService = printHeaderService;
         this.maintenanceModeService = maintenanceModeService;
         this.siblingDiscountConfigService = siblingDiscountConfigService;
         this.receiptPrefixConfigService = receiptPrefixConfigService;
@@ -71,6 +81,19 @@ public class AppConfigController {
                                : SiblingDiscountConfigService.DEFAULT_ALLOWED);
         model.addAttribute("siblingDiscountMin", SiblingDiscountConfigService.MIN_ALLOWED);
         model.addAttribute("siblingDiscountMax", SiblingDiscountConfigService.MAX_ALLOWED);
+
+        // Examination tab - this branch's exam settings.
+        if (school != null) {
+            model.addAttribute("examSettings", examSettingsService.load(school.getId()));
+            model.addAttribute("examMonths", ExamSettingsService.MONTHS);
+        }
+
+        // General tab - school profile (report header) of this branch.
+        if (school != null) {
+            model.addAttribute("schoolProfile", printHeaderService.form(school.getId()));
+            model.addAttribute("schoolProfilePreview", printHeaderService.view(school.getId(), false));
+            model.addAttribute("schoolProfileOwnLogo", printHeaderService.hasOwnLogo(school.getId()));
+        }
 
         // General tab - receipt prefix for this branch (school from session only).
         String receiptPrefix = school != null ? receiptPrefixConfigService.getPrefix(school.getId()).orElse(null) : null;

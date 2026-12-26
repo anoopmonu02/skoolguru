@@ -1,0 +1,88 @@
+/* Pre-exam prints. Black and white, A4, printed from the browser. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ebef; color: #000; font-family: Arial, 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Devanagari MT', 'Nirmala UI', Mangal, sans-serif; }
+.d-none { display: none !important; }
+
+.toolbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccc; font-size: 13px; }
+.toolbar button { flex: none; padding: 7px 22px; font-size: 14px; cursor: pointer; }
+.toolbar p { margin: 0 0 4px; }
+.toolbar .warn { color: #8a4b00; }
+
+.sheet { width: 210mm; min-height: 297mm; margin: 12px auto; padding: 10mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+.sheet.landscape { width: 297mm; min-height: 210mm; }
+
+table.grid { width: calc(100% - 1px); border-collapse: collapse; }
+table.grid th, table.grid td { border: 1px solid #222; padding: 3px 5px; }
+table.grid thead { display: table-header-group; }
+table.grid tr { break-inside: avoid; }
+table.grid th { font-weight: 700; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+
+/* Timetable */
+.tt-title { font-size: 17px; font-weight: 700; text-align: center; margin: 0 0 4px; }
+.sheet .print-header { justify-content: center; margin-bottom: 8px; text-align: center; }
+.tt td, .tt th { text-align: center; vertical-align: middle; font-size: 14px; }
+.tt .date { font-weight: 700; white-space: nowrap; }
+.tt td.paper { font-weight: 700; font-size: 15px; }
+.tt-notes { display: flex; gap: 10px; margin-top: 10px; font-size: 13px; line-height: 1.55; }
+.tt-notes ol { margin: 0; padding-left: 20px; }
+.sheet .print-header-contact { display: none; }
+.tt-sign { text-align: right; font-weight: 700; margin-top: 18px; }
+
+/* Admit cards */
+.cards { display: grid; gap: 7mm; }
+.cards.four { grid-template-columns: 1fr 1fr; grid-template-rows: 90mm 90mm; }
+.cards.two { grid-template-columns: 1fr; grid-template-rows: 133mm 133mm; }
+.card-admit { display: flex; flex-direction: column; border: 1px dashed #333; padding: 3mm 4mm; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 3mm; text-align: center; }
+.card-head img { width: 13mm; height: 13mm; object-fit: contain; }
+.card-head > div { flex: 1; }
+.card-banner { display: inline-block; background: #000; color: #fff; font-weight: 700; font-size: 12px; padding: 1px 8px; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.card-school { font-weight: 700; font-size: 13.5px; margin-top: 2px; text-transform: uppercase; }
+.card-fields { width: 100%; border-collapse: collapse; margin-top: 2mm; font-size: 13px; }
+.card-fields th { text-align: left; font-weight: 400; white-space: nowrap; vertical-align: top; width: 31mm; padding: 1.5px 0; }
+.card-fields td { padding: 1.5px 0; font-weight: 700; vertical-align: top; }
+.card-fields .roll { font-size: 23px; }
+.cards.two .card-fields { font-size: 15px; margin-top: 5mm; }
+.cards.two .card-fields th { width: 40mm; }
+.subjects { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4mm; margin: 0; padding: 0; list-style-position: inside; }
+.subjects li { font-weight: 400; }
+.subjects small { display: block; padding-left: 14px; font-size: 9.5px; }
+.card-note { margin-top: 2mm; font-size: 9.5px; white-space: pre-line; }
+.card-sign { margin-top: auto; display: flex; justify-content: space-between; font-size: 10px; padding-top: 5mm; }
+
+/* Desk slips */
+.slips { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.slips.p4 { grid-template-rows: repeat(2, 134mm); }
+.slips.p6 { grid-template-rows: repeat(3, 87mm); }
+.slips.p8 { grid-template-rows: repeat(4, 64mm); }
+.slip { border: 1px solid #222; padding: 3mm 4mm; display: flex; flex-direction: column; justify-content: space-evenly; font-size: 13.5px; overflow: hidden; }
+.slip h2 { margin: 0; text-align: center; font-size: 16px; }
+.slip .school { text-align: center; font-size: 11px; }
+.slip b { font-size: 14.5px; }
+.slip .roll { font-size: 24px; }
+.slip .two { display: flex; justify-content: space-between; }
+
+/* Attendance sheets and item sheets */
+.sheet h1 { font-size: 15px; text-align: center; margin: 0 0 2px; text-transform: uppercase; }
+.sheet .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; margin: 4px 0 6px; font-weight: 700; }
+.list th, .list td { font-size: 10.5px; height: 6.3mm; padding: 1px 4px; }
+.list .date-col { width: 7.8mm; text-align: center; padding: 1px 0; }
+.list th.date-col { font-size: 8.5px; }
+.list .item-col { width: 11.5mm; text-align: center; padding: 1px 2px; }
+
+/* Award blanks */
+.award-head { display: flex; justify-content: space-between; border: 1px solid #222; border-bottom: 0; padding: 4px 8px; font-size: 12.5px; font-weight: 700; }
+.award-columns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
+.award th { font-size: 9.5px; padding: 1px 2px; height: 9mm; }
+.award td { font-size: 10.5px; height: 4.85mm; padding: 0 3px; text-align: center; line-height: 1; }
+.page-no { text-align: right; font-size: 10px; margin-top: 2mm; }
+
+@media print {
+  body { background: #fff; }
+  .toolbar { display: none; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .sheet.landscape { width: auto; min-height: 0; }
+  .sheet:last-of-type { break-after: auto; }
+}

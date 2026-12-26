@@ -27,9 +27,16 @@ public class ExamDetails {
     @NotNull(message = "Examination should be available")
     private Examination examination;
 
-    @NotNull(message = "Exam date should be available")
+    @NotNull(message = "Start date should be available")
     @DateTimeFormat(pattern = "dd/MMM/yyyy")
-    private Date examDeclaredDate;
+    private Date examStartDate;
+
+    @NotNull(message = "End date should be available")
+    @DateTimeFormat(pattern = "dd/MMM/yyyy")
+    private Date examEndDate;
+
+    @DateTimeFormat(pattern = "dd/MMM/yyyy")
+    private java.time.LocalDate resultDate;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "school_id")

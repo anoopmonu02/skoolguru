@@ -36,6 +36,14 @@
         </div>
 
 
+        <div class="col-md-7 offset-md-3 d-flex gap-2 mt-2">
+          <input type="text" class="form-control" placeholder="Local name (optional)" th:field="*{localName}" maxlength="100"/>
+          <select class="form-select w-auto" th:field="*{examType}" aria-label="Exam type">
+            <option value="">Exam type</option>
+            <option th:each="t : ${T(com.smsweb.sms.models.exam.ExamType).values()}" th:value="${t}" th:text="${t.label}"></option>
+          </select>
+        </div>
+
         <hr/>
         <div class="col-md-4">
           <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/examinations}"><i class="bi bi-arrow-left"></i> Back to List</a>

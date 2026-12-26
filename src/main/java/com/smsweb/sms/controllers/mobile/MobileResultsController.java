@@ -68,7 +68,8 @@ public class MobileResultsController {
             entry.put("examId",        hasExam ? r.getExamDetails().getId() : null);
             entry.put("examName",      hasExam && r.getExamDetails().getExamination() != null
                                            ? r.getExamDetails().getExamination().getExaminationName() : "N/A");
-            entry.put("examDate",      hasExam ? r.getExamDetails().getExamDeclaredDate() : null);
+            entry.put("examDate",      hasExam ? r.getExamDetails().getExamStartDate() : null);
+            entry.put("examEndDate",   hasExam ? r.getExamDetails().getExamEndDate() : null);
 
             entry.put("resultDate",    r.getExamResultDate());
             entry.put("result",        r.getResult());

@@ -1,5 +1,6 @@
 package com.smsweb.sms.models.admin;
 
+import com.smsweb.sms.models.exam.ExamType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -24,6 +25,13 @@ public class Examination {
     @NotNull(message = "Examination name should be available")
     @Column(unique = true)
     private String examinationName;
+
+    @Size(max = 100, message = "Local name should not exceed 100 characters")
+    private String localName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(20)")
+    private ExamType examType;
 
     @Column(columnDefinition = "TEXT")
     @Size(max = 500, message = "Remark should not exceed 500 characters")
