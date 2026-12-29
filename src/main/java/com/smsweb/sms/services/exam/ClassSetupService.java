@@ -6,6 +6,7 @@ import com.smsweb.sms.repositories.exam.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -20,10 +21,14 @@ public class ClassSetupService {
     private final ExamWingRepository wings;
     private final ExamSettingsService settings;
     private final ExamLookup lookup;
+    private final ExamMarkRepository marks;
+    private final ExamMarkSheetRepository markSheets;
 
     public ClassSetupService(ExamClassSchemeRepository schemes, SubjectRepository subjects, ExamPartRepository parts,
                              GradeScaleRepository scales, ExamWingRepository wings, ExamSettingsService settings,
-                             ExamLookup lookup) {
+                             ExamLookup lookup, ExamMarkRepository marks, ExamMarkSheetRepository markSheets) {
+        this.marks = marks;
+        this.markSheets = markSheets;
         this.schemes = schemes;
         this.subjects = subjects;
         this.parts = parts;
@@ -98,13 +103,6 @@ public class ClassSetupService {
                     s.setMedium(lookup.medium(mediumId));
                     return s;
                 });
-        if (scheme.getId() != null) {
-            // Remove the old rows first, otherwise the new ones collide with their unique keys.
-            scheme.getSubjects().clear();
-            schemes.flush();
-            scheme.getGroups().clear();
-            schemes.flush();
-        }
         scheme.setGradeScale(scale(data.gradeScaleId(), ScaleType.GRADE, schoolId));
         scheme.setDivisionScale(scale(data.divisionScaleId(), ScaleType.DIVISION, schoolId));
         scheme.setPassPercent(data.passPercent());
@@ -112,37 +110,86 @@ public class ClassSetupService {
         scheme.setRollNoStart(data.rollNoStart());
         scheme.setRollNoOrder("SECTION_NAME".equals(data.rollNoOrder()) ? RollNoOrder.SECTION_NAME : RollNoOrder.SECTION_SR_NO);
 
+        /*
+         * Rows are changed where they are, never deleted and added again: entered marks point at them.
+         * Removals are flushed first so that a new row cannot clash with one that is going away.
+         */
+        Map<Long, ExamClassSubject> oldSubjects = new HashMap<>();
+        scheme.getSubjects().forEach(i -> oldSubjects.put(i.getSubject().getId(), i));
+        Set<Long> wantedSubjects = data.subjects().stream().map(SetupData.SubjectRow::subjectId)
+                .collect(Collectors.toSet());
+        for (ExamClassSubject old : List.copyOf(scheme.getSubjects())) {
+            if (!wantedSubjects.contains(old.getSubject().getId())) {
+                if (old.getId() != null && marks.existsByClassSubject_Id(old.getId())) {
+                    fail(old.getSubject().getSubjectName() + " has marks entered, so it cannot be removed.");
+                }
+                scheme.getSubjects().remove(old);
+                oldSubjects.remove(old.getSubject().getId());
+            }
+        }
+
+        Map<String, ExamElectiveGroup> oldGroups = new HashMap<>();
+        scheme.getGroups().forEach(g -> oldGroups.put(g.getGroupCode(), g));
         Map<String, ExamElectiveGroup> groups = new HashMap<>();
         Set<String> codes = new HashSet<>();
+        List<ExamElectiveGroup> freshGroups = new ArrayList<>();
+        Set<ExamElectiveGroup> keptGroups = new HashSet<>();
         for (SetupData.Group row : data.groups() == null ? List.<SetupData.Group>of() : data.groups()) {
-            ExamElectiveGroup group = new ExamElectiveGroup();
-            group.setScheme(scheme);
+            String code = code(row, codes);
+            ExamElectiveGroup group = oldGroups.get(code);
+            if (group == null) {
+                group = new ExamElectiveGroup();
+                group.setScheme(scheme);
+                group.setGroupCode(code);
+                freshGroups.add(group);
+            } else {
+                keptGroups.add(group);
+            }
             group.setGroupName(row.name().trim());
-            group.setGroupCode(code(row, codes));
             group.setChooseCount(row.chooseCount());
-            scheme.getGroups().add(group);
             groups.put(row.key(), group);
         }
+        oldSubjects.values().forEach(i -> i.setElectiveGroup(null));
+        scheme.getGroups().removeIf(g -> !keptGroups.contains(g));
+        if (scheme.getId() != null) {
+            schemes.flush();
+        }
+        scheme.getGroups().addAll(freshGroups);
 
         int order = 0;
         for (SetupData.SubjectRow row : data.subjects()) {
             Subject subject = subjectMap.get(row.subjectId());
             boolean graded = subject.getResultType() == ResultType.GRADE;
-            ExamClassSubject item = new ExamClassSubject();
-            item.setScheme(scheme);
-            item.setSubject(subject);
+            ExamClassSubject item = oldSubjects.get(subject.getId());
+            boolean fresh = item == null;
+            if (fresh) {
+                item = new ExamClassSubject();
+                item.setScheme(scheme);
+                item.setSubject(subject);
+            }
+            GradeEntry entry = graded ? GradeEntry.valueOf(row.gradeEntry()) : null;
+            if (!fresh && item.getGradeEntry() != entry && marks.existsByClassSubject_Id(item.getId())) {
+                fail(subject.getSubjectName() + " has marks entered, so the way its grade is entered cannot change.");
+            }
             item.setSortOrder(order++);
             item.setOptional(row.optional());
             item.setElectiveGroup(row.optional() ? groups.get(row.groupKey()) : null);
             item.setCountsInTotal(!graded && row.countsInTotal());
             item.setCountsForResult(row.countsForResult());
             item.setPassMarks(graded ? null : row.passMarks());
-            item.setGradeEntry(graded ? GradeEntry.valueOf(row.gradeEntry()) : null);
+            item.setGradeEntry(entry);
             item.setGradeScale(graded ? scale(row.gradeScaleId(), ScaleType.GRADE, schoolId) : null);
-            if (!graded || item.getGradeEntry() == GradeEntry.FROM_MARKS) {
-                addParts(item, row, partMap, graded);
+            boolean added = mergeParts(item, !graded || entry == GradeEntry.FROM_MARKS ? row.parts() : List.of(),
+                    partMap, graded);
+            if (fresh) {
+                scheme.getSubjects().add(item);
+            } else if (added) {
+                /* A new paper or question has no marks yet, so submitted sheets go back to draft. */
+                markSheets.findByClassSubject_Id(item.getId()).forEach(s -> {
+                    s.setStatus("DRAFT");
+                    s.setVersion(s.getVersion() + 1);
+                });
             }
-            scheme.getSubjects().add(item);
         }
         schemes.saveAndFlush(scheme);
     }
@@ -151,36 +198,124 @@ public class ClassSetupService {
     public void delete(ExamDetails exam, Long gradeId, Long mediumId) {
         ExamClassScheme scheme = schemes.findByExamDetails_IdAndGrade_IdAndMedium_Id(exam.getId(), gradeId, mediumId)
                 .orElseThrow(() -> new IllegalArgumentException("There is no saved setup to delete."));
+        if (marks.existsByClassSubject_Scheme_Id(scheme.getId())) {
+            fail("Marks are entered for this grade, so its setup cannot be deleted.");
+        }
         scheme.getSubjects().clear();
         schemes.flush();
         schemes.delete(scheme);
         schemes.flush();
     }
 
-    private void addParts(ExamClassSubject item, SetupData.SubjectRow row, Map<Long, ExamPart> partMap, boolean graded) {
+    /** Brings a subject's papers to the wanted list; true if a paper or question was added. */
+    private boolean mergeParts(ExamClassSubject item, List<SetupData.Part> wanted, Map<Long, ExamPart> partMap,
+                               boolean graded) {
+        boolean added = false;
+        String subject = item.getSubject().getSubjectName();
+        Map<Long, ExamClassSubjectPart> old = new HashMap<>();
+        item.getParts().forEach(p -> old.put(p.getExamPart().getId(), p));
+        Set<Long> ids = wanted.stream().map(SetupData.Part::partId).collect(Collectors.toSet());
+        for (ExamClassSubjectPart part : List.copyOf(item.getParts())) {
+            if (!ids.contains(part.getExamPart().getId())) {
+                if (part.getId() != null && marks.existsByPart_Id(part.getId())) {
+                    fail(subject + ": " + part.getExamPart().getPartName() + " has marks entered, so it cannot be removed.");
+                }
+                item.getParts().remove(part);
+                old.remove(part.getExamPart().getId());
+            }
+        }
         int order = 0;
-        for (SetupData.Part source : row.parts()) {
-            ExamClassSubjectPart part = new ExamClassSubjectPart();
-            part.setClassSubject(item);
-            part.setExamPart(partMap.get(source.partId()));
-            part.setMaxMarks(source.maxMarks());
-            part.setPassMarks(graded ? null : source.passMarks());
-            part.setEntryMode(EntryMode.valueOf(source.entryMode()));
-            part.setAllowHalfMarks(source.allowHalfMarks());
-            part.setSortOrder(order++);
-            if (part.getEntryMode() == EntryMode.COMPONENTS) {
-                int position = 0;
-                for (SetupData.Component c : source.components()) {
-                    ExamSubjectComponent component = new ExamSubjectComponent();
-                    component.setPart(part);
-                    component.setLabel(c.label().trim());
-                    component.setMaxMarks(c.maxMarks());
-                    component.setSortOrder(position++);
-                    part.getComponents().add(component);
+        for (SetupData.Part source : wanted) {
+            ExamClassSubjectPart part = old.get(source.partId());
+            EntryMode mode = EntryMode.valueOf(source.entryMode());
+            if (part == null) {
+                part = new ExamClassSubjectPart();
+                part.setClassSubject(item);
+                part.setExamPart(partMap.get(source.partId()));
+                item.getParts().add(part);
+                added = true;
+            } else {
+                String paper = subject + ": " + part.getExamPart().getPartName();
+                if (marks.existsByPart_Id(part.getId())) {
+                    if (part.getEntryMode() != mode) {
+                        fail(paper + " has marks entered, so the way they are entered cannot change.");
+                    }
+                    BigDecimal highest = mode == EntryMode.TOTAL ? marks.highestOfPart(part.getId()) : null;
+                    if (highest != null && highest.compareTo(source.maxMarks()) > 0) {
+                        fail(paper + " already has " + highest.stripTrailingZeros().toPlainString()
+                                + " marks entered, more than the new maximum.");
+                    }
+                    if (!source.allowHalfMarks() && marks.fractionsOfPart(part.getId()) > 0) {
+                        fail(paper + " already has half marks entered.");
+                    }
                 }
             }
-            item.getParts().add(part);
+            part.setMaxMarks(source.maxMarks());
+            part.setPassMarks(graded ? null : source.passMarks());
+            part.setEntryMode(mode);
+            part.setAllowHalfMarks(source.allowHalfMarks());
+            part.setSortOrder(order++);
+            added |= mergeComponents(part, mode == EntryMode.COMPONENTS ? source.components() : List.of(), subject);
         }
+        return added;
+    }
+
+    /** Questions are matched by name first, then by position, so renaming one keeps its marks. */
+    private boolean mergeComponents(ExamClassSubjectPart part, List<SetupData.Component> wanted, String subject) {
+        List<ExamSubjectComponent> left = new ArrayList<>(part.getComponents());
+        ExamSubjectComponent[] match = new ExamSubjectComponent[wanted.size()];
+        for (int i = 0; i < wanted.size(); i++) {
+            String label = wanted.get(i).label().trim();
+            for (ExamSubjectComponent c : left) {
+                if (c.getLabel().equalsIgnoreCase(label)) {
+                    match[i] = c;
+                    left.remove(c);
+                    break;
+                }
+            }
+        }
+        for (int i = 0; i < wanted.size(); i++) {
+            if (match[i] == null) {
+                for (ExamSubjectComponent c : left) {
+                    if (c.getSortOrder() == i) {
+                        match[i] = c;
+                        left.remove(c);
+                        break;
+                    }
+                }
+            }
+        }
+        for (ExamSubjectComponent gone : left) {
+            if (gone.getId() != null && marks.existsByComponent_Id(gone.getId())) {
+                fail(subject + ": " + gone.getLabel() + " has marks entered, so it cannot be removed.");
+            }
+            part.getComponents().remove(gone);
+        }
+        boolean added = false;
+        for (int i = 0; i < wanted.size(); i++) {
+            SetupData.Component source = wanted.get(i);
+            ExamSubjectComponent component = match[i];
+            if (component == null) {
+                component = new ExamSubjectComponent();
+                component.setPart(part);
+                part.getComponents().add(component);
+                added = true;
+            } else if (component.getId() != null) {
+                BigDecimal highest = marks.highestOfComponent(component.getId());
+                if (highest != null && highest.compareTo(source.maxMarks()) > 0) {
+                    fail(subject + ": " + component.getLabel() + " already has "
+                            + highest.stripTrailingZeros().toPlainString() + " marks entered, more than the new maximum.");
+                }
+            }
+            component.setLabel(source.label().trim());
+            component.setMaxMarks(source.maxMarks());
+            component.setSortOrder(i);
+        }
+        return added;
+    }
+
+    private static void fail(String message) {
+        throw new IllegalArgumentException(message);
     }
 
     /** A group keeps its code; a new one gets it from its name (student choices are matched by this code). */

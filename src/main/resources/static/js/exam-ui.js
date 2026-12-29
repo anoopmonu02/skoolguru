@@ -30,6 +30,21 @@ window.XS = (function () {
   function iconButton(name, title, onclick, cls) {
     return h('button.config-icon-btn' + (cls ? '.' + cls : ''), { type: 'button', title: title, 'aria-label': title, onclick: onclick }, icon(name));
   }
+  /* The one way a student is shown: photo (or initials) in a circle, name, father's name under it. */
+  var AVATAR_COLORS = ['#0ea5e9', '#7c3aed', '#d97706', '#16a34a', '#dc2626', '#0891b2'];
+  function student(id, name, fatherName, photo) {
+    var color = AVATAR_COLORS[id % AVATAR_COLORS.length];
+    var initials = (name || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+    var circle = h('span.xs-avatar', { style: 'background:' + color + '22;color:' + color, 'aria-hidden': 'true' }, initials);
+    var folder = document.querySelector('[data-photos]');
+    if (photo && folder) {
+      var img = h('img', { alt: '', loading: 'lazy', src: folder.dataset.photos + encodeURIComponent(photo) });
+      /* A photo that cannot be loaded leaves the initials showing. */
+      img.addEventListener('error', function () { img.remove(); });
+      circle.appendChild(img);
+    }
+    return h('div.xs-student', {}, circle, h('div', {}, h('strong', {}, name), h('small', {}, fatherName)));
+  }
   function request(url, options) {
     return fetch(url, options).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
@@ -48,5 +63,5 @@ window.XS = (function () {
     var form = e.target.closest('#xsPicker');
     if (form && Array.prototype.every.call(form.querySelectorAll('select[required]'), function (s) { return s.value; })) { form.submit(); }
   });
-  return { h: h, select: select, icon: icon, iconButton: iconButton, request: request, post: post, can: can, number: number };
+  return { h: h, select: select, icon: icon, iconButton: iconButton, student: student, request: request, post: post, can: can, number: number };
 })();

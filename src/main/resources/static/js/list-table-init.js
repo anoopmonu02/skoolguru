@@ -26,6 +26,7 @@
  * @param {string} opts.exportTitle            title/filename DataTables Buttons gives the Excel/CSV/PDF export
  * @param {number[]} opts.exportColumns        column indices included in the Excel/PDF export (exportOptions.columns)
  * @param {string} [opts.printHeaderText]      heading text for the Print button's printThis() header (defaults to exportTitle)
+ * @param {string} [opts.pdfOrientation]      'landscape' for wide tables (default 'portrait'); opts.pdfPageSize defaults to 'A4'
  * @param {Object} [opts.dtOptions]            extra/override DataTable() options (columns, ajax, serverSide, columnDefs, scrollX, ...) — page-specific, shallow-merged over the shared defaults. Do not pass `buttons` here — the shared export/print buttons own that key.
  * @param {Function} [opts.exportBodyFormat]   optional DataTables Buttons `exportOptions.format.body(data, row, column, node)` callback, applied to Excel/CSV/PDF only (never Print, which clones the live table DOM as-is). Use this when a column packs more into its display cell than the export should show — e.g. a "Student" cell with an avatar-initials badge plus a stacked sub-line — so the export gets just the plain field instead of the cell's full flattened text. Must return `data` unchanged for every column it does not specifically handle, or those cells export blank. Omit entirely for a page with no such column — default export behavior (whatever text is in each cell) is unchanged.
  * @returns {DataTable} the initialized DataTable instance
@@ -70,6 +71,8 @@ function initListDataTable(opts) {
             },
             {
                 extend: 'pdfHtml5',
+                orientation: opts.pdfOrientation || 'portrait',
+                pageSize: opts.pdfPageSize || 'A4',
                 text: '<i class="bi bi-file-pdf-fill"></i>',
                 titleAttr: 'PDF',
                 title: opts.exportTitle,

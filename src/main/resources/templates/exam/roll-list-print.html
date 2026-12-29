@@ -24,7 +24,7 @@
 <div class="bar"><button type="button" onclick="window.print()">Print</button></div>
 <div th:replace="~{components/print-header :: header(${headerView})}"></div>
 <h1 th:text="'Roll List - ' + ${examName} + ' (' + ${sessionName} + ')'"></h1>
-<div class="meta" th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${#lists.size(rows)} + ' students'"></div>
+<div class="meta" th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + (${#strings.isEmpty(section)} ? '' : 'Section ' + ${section} + ' · ') + ${#lists.size(rows)} + ' students'"></div>
 <table>
   <thead><tr><th>Roll No.</th><th>Section</th><th>S.R. No.</th><th>Student</th><th>Father</th></tr></thead>
   <tbody>

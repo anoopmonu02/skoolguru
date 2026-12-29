@@ -11,7 +11,7 @@
   <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
   <div class="container-fluid px-3">
     <div class="row mt-2">
-      <div class="col-xl-10 offset-xl-1">
+      <div class="col-12">
         <div class="page-header page-header-row">
           <div>
             <h1 class="page-header-title">Roll Numbers &amp; Eligibility</h1>
@@ -44,7 +44,7 @@
         <div class="alert alert-info" th:if="${hasBranch and #lists.isEmpty(exams)}">No exam is added for this session yet. <a th:href="@{/admin/examinations-date}">Add it in Exam Details</a> first.</div>
 
         <div th:if="${hasBranch and examId != null and gradeId != null and mediumId != null}">
-          <div id="rnApp" class="xs-app" th:attr="data-exam=${examId},data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/rolls}">
+          <div id="rnApp" class="xs-app" th:attr="data-exam=${examId},data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/rolls},data-photos=@{/student/images/}">
             <div class="xs-loading"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
           </div>
           <div class="d-none" id="xsAccess"><span sms:access="EXAM_ROLL_NUMBERS:EDIT" data-can="edit"></span></div>

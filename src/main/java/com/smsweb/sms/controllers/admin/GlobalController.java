@@ -36,6 +36,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -197,6 +198,7 @@ public class GlobalController extends BaseController {
             }
 
             academicYear.setSchool(school);
+            academicYear.setId(null);
             // Save AcademicYear
             academicyearService.save(academicYear);
             ra.addFlashAttribute("success", "Academic year - " + academicYear.getSessionFormat() + " saved successfully.");
@@ -459,6 +461,7 @@ public class GlobalController extends BaseController {
         try{
             School school = (School)model.getAttribute("school");
             AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+            feedate.setId(null);
             feedate.setAcademicYear(academicYear);
             feedate.setSchool(school);
             feedate.setCreatedBy(userService.getLoggedInUser());
@@ -493,9 +496,13 @@ public class GlobalController extends BaseController {
     @CheckAccess(screen = "ADMIN_FEEDATE", type = AccessType.DELETE)
     @com.smsweb.sms.services.audit.AuditMoney(action = "FEE_DATE_DELETE", entity = com.smsweb.sms.models.admin.FeeDate.class, idFrom = com.smsweb.sms.services.audit.AuditMoney.IdSource.PATH_ID)
     @PostMapping("/feedate/delete/{id}")
-    public String deleteFeeDate(@PathVariable("id")Long id, RedirectAttributes redirectAttributes){
+    public String deleteFeeDate(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteFeeDate");
         try{
+            if (!isSuperAdminLoggedIn() && !feedateService.belongsToSchool(id, (School)model.getAttribute("school"))) {
+                redirectAttributes.addFlashAttribute("error", "You do not have access to that record.");
+                return "redirect:/admin/feedate";
+            }
             String returnMsg = feedateService.delete(id);
             if ("success".equals(returnMsg)) {
                 redirectAttributes.addFlashAttribute("success", "Fee date deleted successfully.");
@@ -1919,6 +1926,7 @@ public class GlobalController extends BaseController {
         try{
             School school = (School)model.getAttribute("school");
             AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+            holiday.setId(null);
             holiday.setAcademicYear(academicYear);
             holiday.setSchool(school);
             holiday = holidayService.save(holiday);
@@ -1943,9 +1951,13 @@ public class GlobalController extends BaseController {
     // see the identical comment on Fee Date's deleteFeeDate() above.
     @CheckAccess(screen = "ADMIN_HOLIDAY", type = AccessType.DELETE)
     @PostMapping("/holiday/delete/{id}")
-    public String deleteHoliday(@PathVariable("id")Long id, RedirectAttributes redirectAttributes){
+    public String deleteHoliday(@PathVariable("id")Long id, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteHoliday");
         try{
+            if (!isSuperAdminLoggedIn() && !holidayService.belongsToSchool(id, (School)model.getAttribute("school"))) {
+                redirectAttributes.addFlashAttribute("error", "You do not have access to that record.");
+                return "redirect:/admin/holidays";
+            }
             String returnMsg = holidayService.delete(id);
             if ("success".equals(returnMsg)) {
                 redirectAttributes.addFlashAttribute("success", "Holiday deleted successfully.");
@@ -2009,6 +2021,8 @@ public class GlobalController extends BaseController {
             return "admin/add-examination";
         }
         try{
+            examination.setId(null);
+            examination.setUuid(null);
             examination = examinationService.save(examination);
             log.info("Examination saved: id={}", examination.getId());
             redirectAttributes.addFlashAttribute("success","Examination: "+examination.getExaminationName()+" saved successfully.");
@@ -2080,6 +2094,13 @@ public class GlobalController extends BaseController {
         return "admin/add-examination-details";
     }
 
+    /** Only these fields may come from the Exam Details form; an id would overwrite another record. */
+    @InitBinder("examDetails")
+    public void examDetailsFields(WebDataBinder binder) {
+        binder.setAllowedFields("examination", "examStartDate", "examEndDate", "resultDate", "remarks",
+                "school", "school.id", "academicYear", "academicYear.id");
+    }
+
     @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.CREATE)
     @PostMapping("/examination-details")
     public String save(@Valid @ModelAttribute("examDetails")ExamDetails examDetails, BindingResult result, Model model, RedirectAttributes redirectAttributes){
@@ -2113,6 +2134,7 @@ public class GlobalController extends BaseController {
                 redirectAttributes.addFlashAttribute("error", duplicate);
                 return listPage;
             }
+            examDetails.setId(null);
             examDetails.setAcademicYear(academicYear);
             examDetails.setSchool(school);
             examDetails = examinationService.saveExamDetails(examDetails);
@@ -2169,10 +2191,12 @@ public class GlobalController extends BaseController {
     // see the identical comment on Fee Date's deleteFeeDate() above.
     @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.DELETE)
     @PostMapping("/examinations-detail/delete/{id}")
-    public String deleteExaminationDetail(@PathVariable("id")String uuid, RedirectAttributes redirectAttributes){
+    public String deleteExaminationDetail(@PathVariable("id")String uuid, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteExaminationDetail");
         try{
-            String returnMsg = examinationService.deleteExamDetails(uuid);
+            School school = (School)model.getAttribute("school");
+            AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+            String returnMsg = examinationService.deleteExamDetails(uuid, school.getId(), academicYear.getId());
             if ("success".equals(returnMsg)) {
                 redirectAttributes.addFlashAttribute("success", "Examination detail deleted successfully.");
             } else {

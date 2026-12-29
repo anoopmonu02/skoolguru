@@ -56,6 +56,11 @@ public class FeedateService {
         }
     }
 
+    public boolean belongsToSchool(Long id, com.smsweb.sms.models.admin.School school){
+        return school != null && feedateRepository.findById(id)
+                .map(r -> r.getSchool() != null && r.getSchool().getId().equals(school.getId())).orElse(false);
+    }
+
     public String delete(Long id){
         log.info("Inside delete");
         try{

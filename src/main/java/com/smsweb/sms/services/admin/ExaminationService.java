@@ -109,11 +109,17 @@ public class ExaminationService {
                 }).orElse(false);
     }
 
-    public String deleteExamDetails(String uuid){
+    /** Deletes an exam of this branch and session; another branch's exam is reported as not found. */
+    public String deleteExamDetails(String uuid, Long schoolId, Long academicYearId){
         log.info("Inside deleteExamDetails");
         try{
-            Long id = examDetailsRepository.findByUuid(UUID.fromString(uuid)).get().getId();
-            examDetailsRepository.deleteById(id);
+            ExamDetails details = examDetailsRepository.findByUuid(UUID.fromString(uuid))
+                    .filter(e -> e.getSchool().getId().equals(schoolId) && e.getAcademicYear().getId().equals(academicYearId))
+                    .orElse(null);
+            if (details == null) {
+                return "notfound";
+            }
+            examDetailsRepository.deleteById(details.getId());
             return "success";
         } catch(Exception e){
             throw new ObjectNotSaveException("Unable to delete examination", e);

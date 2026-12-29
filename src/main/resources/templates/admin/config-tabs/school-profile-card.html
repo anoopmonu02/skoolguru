@@ -57,6 +57,18 @@
             <label class="form-check-label small" for="spRemove">Remove the uploaded logo</label>
           </div>
         </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spStamp">Principal stamp</label>
+          <input class="form-control" id="spStamp" name="stamp" type="file" accept="image/png">
+          <div class="form-text">PNG, at most 1 MB; a transparent background looks best. Printed on report cards. Leave empty to print none.</div>
+          <img id="spStampImg" alt="Principal stamp" class="mt-1" style="max-height:64px;max-width:160px"
+               th:classappend="${schoolProfileHasStamp} ? '' : 'd-none'"
+               th:src="${schoolProfileHasStamp} ? @{/exam/print-stamp}">
+          <div class="form-check mt-1" id="spRemoveStampWrap" th:classappend="${schoolProfileHasStamp} ? '' : 'd-none'">
+            <input class="form-check-input" type="checkbox" id="spRemoveStamp" name="removeStamp" value="true">
+            <label class="form-check-label small" for="spRemoveStamp">Remove the principal stamp</label>
+          </div>
+        </div>
       </div>
 
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4 mb-2">
@@ -89,6 +101,12 @@
     var preview = document.getElementById('spPreview');
     var img = preview.querySelector('[data-ph="logo"]');
     var savedLogo = img.getAttribute('src');
+    var stampImg = document.getElementById('spStampImg');
+    var savedStamp = stampImg.getAttribute('src');
+    function showStamp(src) {
+      stampImg.classList.toggle('d-none', !src);
+      if (src) { stampImg.setAttribute('src', src); } else { stampImg.removeAttribute('src'); }
+    }
     function part(name) { return preview.querySelector('[data-ph="' + name + '"]'); }
     function value(field) { return form.elements[field].value.trim(); }
     function render() {
@@ -126,6 +144,13 @@
         reader.onload = function () { showLogo(reader.result); };
         reader.readAsDataURL(file);
       }
+      if (e.target.id === 'spStamp') {
+        var picture = e.target.files[0];
+        if (!picture) { showStamp(savedStamp); return; }
+        var stampReader = new FileReader();
+        stampReader.onload = function () { showStamp(stampReader.result); };
+        stampReader.readAsDataURL(picture);
+      }
       render();
     });
 
@@ -134,6 +159,8 @@
       var btn = document.getElementById('spSaveBtn'), spinner = document.getElementById('spSpinner');
       var file = form.elements.logo.files[0];
       if (file && file.size > 2 * 1024 * 1024) { toastr.error('The logo must be at most 2 MB.', 'Check the value'); return; }
+      var picture = form.elements.stamp.files[0];
+      if (picture && picture.size > 1024 * 1024) { toastr.error('The principal stamp must be at most 1 MB.', 'Check the value'); return; }
       var data = new FormData(form);
       data.delete('spLang');
       btn.disabled = true; spinner.style.display = 'inline-block';
@@ -149,6 +176,13 @@
           form.elements.logo.value = '';
           document.getElementById('spRemove').checked = false;
           document.getElementById('spRemoveWrap').classList.toggle('d-none', !resp.ownLogo);
+          savedStamp = resp.hasStamp
+              ? form.getAttribute('action').replace('/admin/app-config/general/school-profile', '/exam/print-stamp') + '?v=' + Date.now()
+              : null;
+          showStamp(savedStamp);
+          form.elements.stamp.value = '';
+          document.getElementById('spRemoveStamp').checked = false;
+          document.getElementById('spRemoveStampWrap').classList.toggle('d-none', !resp.hasStamp);
           render();
           toastr.success(resp.message, 'Saved');
         },

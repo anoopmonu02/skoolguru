@@ -182,7 +182,8 @@ document.addEventListener('DOMContentLoaded', function () {
               function (v) { p.partId = num(v); changed(); }, { 'aria-label': 'Paper type' })),
           h('td', {}, max),
           graded ? null : h('td', {}, pass),
-          h('td', {}, select('form-select.form-select-sm', p.entryMode, [['TOTAL', 'One total'], ['COMPONENTS', 'Item by item']],
+          /* New papers take one total. The choice stays only for a paper already set item by item, to switch it back. */
+          h('td', {}, p.entryMode !== 'COMPONENTS' ? 'One total' : select('form-select.form-select-sm', p.entryMode, [['TOTAL', 'One total'], ['COMPONENTS', 'Item by item']],
               function (v) { p.entryMode = v; if (v === 'COMPONENTS' && !p.components.length) { p.components.push({ label: '', maxMarks: null }); } redraw(); }, { 'aria-label': 'Marks entry' })),
           h('td', {}, check('Allow', p, 'allowHalfMarks')),
           h('td', { style: 'width:40px' }, XS.iconButton('bi-trash3', 'Remove paper', function () { subject.parts.splice(i, 1); redraw(); }, 'danger'))));

@@ -267,11 +267,11 @@
         const buildSiblingRow = (idx, value) => {
             return `<tr>
                 <td>${idx}<input type="hidden" name="academicstudent" value="${value.id}" /></td>
-                <td>${value.student.studentName}</td>
-                <td>${value.student.fatherName}</td>
-                <td>${value.student.motherName}</td>
-                <td>${value.grade.gradeName} - ${value.section.sectionName}</td>
-                <td>${value.school.schoolName}</td>
+                <td>${daEscape(value.student.studentName)}</td>
+                <td>${daEscape(value.student.fatherName)}</td>
+                <td>${daEscape(value.student.motherName)}</td>
+                <td>${daEscape(value.grade.gradeName)} - ${daEscape(value.section.sectionName)}</td>
+                <td>${daEscape(value.school.schoolName)}</td>
                 <td><button type="button" class="config-icon-btn danger remove-sibling-row" title="Remove"><i class="bi bi-trash"></i></button></td>
             </tr>`;
         };
