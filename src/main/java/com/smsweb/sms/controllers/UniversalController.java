@@ -82,6 +82,7 @@ public class UniversalController {
             return "universal/add-medium";
         }
         try{
+            medium.setId(null);
             mediumService.saveMedium(medium);
             ra.addFlashAttribute("success","Medium: "+medium.getMediumName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -174,6 +175,7 @@ public class UniversalController {
             return "universal/add-grade";
         }
         try{
+            grade.setId(null);
             gradeService.saveGrade(grade);
             ra.addFlashAttribute("success","Grade: "+grade.getGradeName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -280,6 +282,7 @@ public class UniversalController {
             return "universal/add-section";
         }
         try{
+            section.setId(null);
             sectionService.saveSection(section);
             ra.addFlashAttribute("success","Section: "+section.getSectionName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -373,6 +376,7 @@ public class UniversalController {
             return "universal/add-category";
         }
         try{
+            category.setId(null);
             categoryService.saveCategory(category);
             ra.addFlashAttribute("success","Category: "+category.getCategoryName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -467,6 +471,7 @@ public class UniversalController {
             return "universal/add-bank";
         }
         try{
+            bank.setId(null);
             bankService.saveBank(bank);
             ra.addFlashAttribute("success","Bank: "+bank.getBankName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -561,6 +566,7 @@ public class UniversalController {
             return "universal/add-cast";
         }
         try{
+            cast.setId(null);
             castService.saveCast(cast);
             ra.addFlashAttribute("success","Cast: "+cast.getCastName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -655,6 +661,7 @@ public class UniversalController {
             return "universal/add-feehead";
         }
         try{
+            feehead.setId(null);
             feeheadService.saveFeehead(feehead);
             ra.addFlashAttribute("success","Fee-Head: "+feehead.getFeeHeadName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -752,6 +759,7 @@ public class UniversalController {
             return "universal/add-discounthead";
         }
         try{
+            discounthead.setId(null);
             discountService.saveDiscounthead(discounthead);
             ra.addFlashAttribute("success","Discount-Head: "+discounthead.getDiscountName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){
@@ -849,6 +857,7 @@ public class UniversalController {
             return "universal/add-finehead";
         }
         try{
+            finehead.setId(null);
             fineheadService.saveFinehead(finehead);
             ra.addFlashAttribute("success","Fine-Head: "+finehead.getFineHeadName()+" saved successfully.");
         } catch(DataIntegrityViolationException de){

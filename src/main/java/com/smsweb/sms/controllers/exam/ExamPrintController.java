@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,9 +29,14 @@ public class ExamPrintController extends BaseController {
     private final ExamPrintService prints;
     private final PrintHeaderService printHeaders;
     private final ExamSettingsService settings;
+    private final ReportCardService reportCards;
+    private final ExamRegisterService registers;
 
     public ExamPrintController(ExamLookup lookup, ExamPrintService prints, PrintHeaderService printHeaders,
-                               ExamSettingsService settings) {
+                               ExamSettingsService settings, ReportCardService reportCards,
+                               ExamRegisterService registers) {
+        this.reportCards = reportCards;
+        this.registers = registers;
         this.lookup = lookup;
         this.prints = prints;
         this.printHeaders = printHeaders;
@@ -45,7 +51,7 @@ public class ExamPrintController extends BaseController {
     private static final Report TIMETABLE = new Report("timetable", "Exam Timetable",
             "The timetable of all wings, in Hindi.", false, false, false);
     private static final Report ROLL_LIST = new Report("roll-list", "Roll List",
-            "Roll numbers of one grade.", true, false, false);
+            "Roll numbers of one grade.", true, true, false);
     private static final Report ADMIT = new Report("admit-cards", "Admit Cards",
             "Cards for eligible students of one grade.", true, true, false);
     private static final Report DESK = new Report("desk-slips", "Desk Slips",
@@ -54,6 +60,18 @@ public class ExamPrintController extends BaseController {
             "One sheet per section, with a column for each paper date.", true, true, false);
     private static final Report AWARD = new Report("award-blank", "Award Blanks",
             "Blank marks sheets for each subject.", true, false, true);
+
+    private static final Report CARDS = new Report("report-cards", "Report Cards",
+            "One page per student, from the processed results.", true, true, false);
+
+    private static final Report MARK_SHEET = new Report("mark-sheet", "Blank Mark Sheets",
+            "Sheets to fill by hand, with question boxes and a total.", true, true, true);
+    private static final Report MARKS_LIST = new Report("marks-list", "Marks Check List",
+            "Entered marks of every student on one sheet, to check against the answer books.", true, true, true);
+    private static final Report TABULATION = new Report("tabulation", "Tabulation Register",
+            "Every student's marks and result on one register, from the processed results.", true, true, false);
+    private static final Report ANALYSIS = new Report("analysis", "Result Analysis",
+            "Pass percentage, subject-wise figures and toppers of one grade.", true, false, false);
 
     /** A wrong or unfinished choice is explained on a plain page instead of the general error page. */
     @ExceptionHandler(IllegalArgumentException.class)
@@ -124,6 +142,41 @@ public class ExamPrintController extends BaseController {
         return page(AWARD, exam, grade, medium, model);
     }
 
+    @CheckAccess(screen = "EXAM_REPORT_CARD", type = AccessType.VIEW)
+    @GetMapping("/report-cards")
+    public String reportCardPage(@RequestParam(required = false) Long exam, @RequestParam(required = false) Long grade,
+                                 @RequestParam(required = false) Long medium, Model model) {
+        return page(CARDS, exam, grade, medium, model);
+    }
+
+    @CheckAccess(screen = "EXAM_REPORT_MARK_SHEET", type = AccessType.VIEW)
+    @GetMapping("/mark-sheet")
+    public String markSheetPage(@RequestParam(required = false) Long exam, @RequestParam(required = false) Long grade,
+                                @RequestParam(required = false) Long medium, Model model) {
+        return page(MARK_SHEET, exam, grade, medium, model);
+    }
+
+    @CheckAccess(screen = "EXAM_MARKS", type = AccessType.VIEW)
+    @GetMapping("/marks-list")
+    public String marksListPage(@RequestParam(required = false) Long exam, @RequestParam(required = false) Long grade,
+                                @RequestParam(required = false) Long medium, Model model) {
+        return page(MARKS_LIST, exam, grade, medium, model);
+    }
+
+    @CheckAccess(screen = "EXAM_REPORT_TABULATION", type = AccessType.VIEW)
+    @GetMapping("/tabulation")
+    public String tabulationPage(@RequestParam(required = false) Long exam, @RequestParam(required = false) Long grade,
+                                 @RequestParam(required = false) Long medium, Model model) {
+        return page(TABULATION, exam, grade, medium, model);
+    }
+
+    @CheckAccess(screen = "EXAM_REPORT_ANALYSIS", type = AccessType.VIEW)
+    @GetMapping("/analysis")
+    public String analysisPage(@RequestParam(required = false) Long exam, @RequestParam(required = false) Long grade,
+                               @RequestParam(required = false) Long medium, Model model) {
+        return page(ANALYSIS, exam, grade, medium, model);
+    }
+
     /* ── Printable pages ─────────────────────────────────────────────────── */
 
     @CheckAccess(screen = "EXAM_REPORT_TIMETABLE", type = AccessType.VIEW)
@@ -139,9 +192,10 @@ public class ExamPrintController extends BaseController {
     @CheckAccess(screen = "EXAM_REPORT_ROLL_LIST", type = AccessType.VIEW)
     @GetMapping("/roll-list/print")
     public String rollListPrint(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
-                                Model model) {
+                                @RequestParam(required = false) String section, Model model) {
         ExamDetails details = common(exam, grade, medium, model);
-        model.addAttribute("rows", prints.students(school(model), year(model), details, grade, medium, null));
+        model.addAttribute("section", section);
+        model.addAttribute("rows", prints.students(school(model), year(model), details, grade, medium, section));
         return "exam/roll-list-print";
     }
 
@@ -200,12 +254,70 @@ public class ExamPrintController extends BaseController {
         return "exam/print/award-blank";
     }
 
+    @CheckAccess(screen = "EXAM_REPORT_CARD", type = AccessType.VIEW)
+    @GetMapping("/report-cards/print")
+    public String reportCardPrint(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                  @RequestParam(required = false) String section, Model model) {
+        ExamDetails details = common(exam, grade, medium, model);
+        ExamSettings s = settings.load(school(model).getId());
+        ExamMarkService.Scope scope = new ExamMarkService.Scope(school(model), year(model), details, grade, medium);
+        model.addAttribute("report", reportCards.cards(scope, section, s));
+        model.addAttribute("signLabels", s.getSignLabels());
+        model.addAttribute("note", s.getMarksheetNote());
+        model.addAttribute("stampAt", printHeaders.stamp(school(model).getId()).isPresent()
+                ? principalBox(s.getSignLabels()) : -1);
+        model.addAttribute("resultDate", details.getResultDate());
+        return "exam/print/report-cards";
+    }
+
+    @CheckAccess(screen = "EXAM_REPORT_MARK_SHEET", type = AccessType.VIEW)
+    @GetMapping("/mark-sheet/print")
+    public String markSheetPrint(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                 @RequestParam(required = false) String section,
+                                 @RequestParam(required = false) Long subject, Model model) {
+        ExamDetails details = common(exam, grade, medium, model);
+        model.addAttribute("report", registers.markSheets(scope(model, details, grade, medium), subject, section));
+        return "exam/print/mark-sheet";
+    }
+
+    @CheckAccess(screen = "EXAM_MARKS", type = AccessType.VIEW)
+    @GetMapping("/marks-list/print")
+    public String marksListPrint(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                 @RequestParam(required = false) String section,
+                                 @RequestParam(required = false) Long subject, Model model) {
+        ExamDetails details = common(exam, grade, medium, model);
+        model.addAttribute("report", registers.checkList(scope(model, details, grade, medium), subject, section));
+        return "exam/print/marks-list";
+    }
+
+    @CheckAccess(screen = "EXAM_REPORT_TABULATION", type = AccessType.VIEW)
+    @GetMapping("/tabulation/print")
+    public String tabulationPrint(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                  @RequestParam(required = false) String section, Model model) {
+        ExamDetails details = common(exam, grade, medium, model);
+        model.addAttribute("report", registers.tabulation(scope(model, details, grade, medium), section));
+        model.addAttribute("signLabels", settings.load(school(model).getId()).getSignLabels());
+        return "exam/print/tabulation";
+    }
+
+    @CheckAccess(screen = "EXAM_REPORT_ANALYSIS", type = AccessType.VIEW)
+    @GetMapping("/analysis/print")
+    public String analysisPrint(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                Model model) {
+        ExamDetails details = common(exam, grade, medium, model);
+        model.addAttribute("report", registers.analysis(scope(model, details, grade, medium)));
+        model.addAttribute("signLabels", settings.load(school(model).getId()).getSignLabels());
+        return "exam/print/analysis";
+    }
+
     /* ── Helpers ─────────────────────────────────────────────────────────── */
 
     private String page(Report report, Long exam, Long grade, Long medium, Model model) {
         boolean ready = ready(model);
         model.addAttribute("report", report);
         model.addAttribute("hasBranch", ready);
+        /* Loads the table scripts, for the toppers table of the result analysis. */
+        model.addAttribute("page", "datatable");
         model.addAttribute("exams", ready ? lookup.exams(school(model).getId(), year(model).getId()) : List.of());
         model.addAttribute("grades", lookup.grades());
         model.addAttribute("mediums", lookup.mediums());
@@ -234,6 +346,21 @@ public class ExamPrintController extends BaseController {
         model.addAttribute("gradeName", ExamLookup.gradeLabel(lookup.grade(grade)));
         model.addAttribute("mediumName", lookup.medium(medium).getMediumName());
         return details;
+    }
+
+    /** The signature box the stamp goes over: the one labelled for the principal, else the last one. */
+    private static int principalBox(List<String> labels) {
+        for (int i = 0; i < labels.size(); i++) {
+            String label = labels.get(i).toLowerCase(Locale.ROOT);
+            if (label.contains("principal") || label.contains("प्रधान") || label.contains("प्राचार्य")) {
+                return i;
+            }
+        }
+        return labels.size() - 1;
+    }
+
+    private ExamMarkService.Scope scope(Model model, ExamDetails details, Long grade, Long medium) {
+        return new ExamMarkService.Scope(school(model), year(model), details, grade, medium);
     }
 
     private static <T> List<List<T>> chunks(List<T> items, int size) {

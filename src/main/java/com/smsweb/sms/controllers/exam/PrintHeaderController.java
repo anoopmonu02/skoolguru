@@ -1,5 +1,7 @@
 package com.smsweb.sms.controllers.exam;
 
+import com.smsweb.sms.models.permission.AccessType;
+import com.smsweb.sms.services.permission.PermissionService;
 import com.smsweb.sms.models.admin.School;
 import com.smsweb.sms.services.exam.PrintHeaderForm;
 import com.smsweb.sms.services.exam.PrintHeaderService;
@@ -31,8 +33,11 @@ public class PrintHeaderController {
 
     private final PrintHeaderService service;
 
-    public PrintHeaderController(PrintHeaderService service) {
+    private final PermissionService permissions;
+
+    public PrintHeaderController(PrintHeaderService service, PermissionService permissions) {
         this.service = service;
+        this.permissions = permissions;
     }
 
     @PostMapping("/admin/app-config/general/school-profile")
@@ -40,6 +45,7 @@ public class PrintHeaderController {
     @ResponseBody
     public ResponseEntity<Map<String, Object>> save(@ModelAttribute PrintHeaderForm form,
                                                     @RequestParam(value = "logo", required = false) MultipartFile logo,
+                                                    @RequestParam(value = "stamp", required = false) MultipartFile stamp,
                                                     HttpSession session) {
         Map<String, Object> result = new LinkedHashMap<>();
         School school = (School) session.getAttribute("school");
@@ -48,7 +54,7 @@ public class PrintHeaderController {
             return ResponseEntity.badRequest().body(result);
         }
         try {
-            service.save(school.getId(), form, logo);
+            service.save(school.getId(), form, logo, stamp);
         } catch (IllegalArgumentException e) {
             result.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(result);
@@ -61,7 +67,25 @@ public class PrintHeaderController {
         result.put("english", service.view(school.getId(), false));
         result.put("local", service.view(school.getId(), true));
         result.put("ownLogo", service.hasOwnLogo(school.getId()));
+        result.put("hasStamp", service.stamp(school.getId()).isPresent());
         return ResponseEntity.ok(result);
+    }
+
+    /** A stamp can be misused, so only those who print report cards can read it. */
+    @GetMapping("/exam/print-stamp")
+    @ResponseBody
+    public ResponseEntity<Resource> stamp(HttpSession session) {
+        /* Checked here and not with @CheckAccess, whose redirect does not fit a picture response. */
+        if (!permissions.hasAccess("EXAM_REPORT_CARD", AccessType.VIEW)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        School school = (School) session.getAttribute("school");
+        Path file = school == null ? null : service.stamp(school.getId()).orElse(null);
+        if (file == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore())
+                .body(new FileSystemResource(file));
     }
 
     @GetMapping("/exam/print-logo")

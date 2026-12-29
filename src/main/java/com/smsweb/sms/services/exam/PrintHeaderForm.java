@@ -17,4 +17,5 @@ public class PrintHeaderForm {
     private String email;
     private String website;
     private boolean removeLogo;
+    private boolean removeStamp;
 }

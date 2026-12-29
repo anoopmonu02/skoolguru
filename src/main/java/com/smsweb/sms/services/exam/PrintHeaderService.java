@@ -12,13 +12,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -30,6 +36,8 @@ public class PrintHeaderService {
 
     private static final Logger log = LoggerFactory.getLogger(PrintHeaderService.class);
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+
+    private static final long MAX_STAMP_BYTES = 1024 * 1024;
 
     private final PrintHeaderRepository headers;
     private final SchoolRepository schools;
@@ -104,8 +112,14 @@ public class PrintHeaderService {
         return own.isPresent() ? own : existing(school(schoolId).getLogo1());
     }
 
+    /** The principal stamp of this branch, when one has been uploaded. */
+    @Transactional(readOnly = true)
+    public Optional<Path> stamp(Long schoolId) {
+        return headers.findBySchool_Id(schoolId).flatMap(h -> existing(h.getStampFile()));
+    }
+
     @Transactional
-    public void save(Long schoolId, PrintHeaderForm form, MultipartFile logo) {
+    public void save(Long schoolId, PrintHeaderForm form, MultipartFile logo, MultipartFile stamp) {
         PrintHeader header = headers.findBySchool_Id(schoolId).orElseGet(() -> {
             PrintHeader h = new PrintHeader();
             h.setSchool(school(schoolId));
@@ -126,20 +140,78 @@ public class PrintHeaderService {
         header.setWebsite(ExamText.optional(form.getWebsite(), "Website", 100));
 
         String oldLogo = header.getLogoFile();
+        String oldStamp = header.getStampFile();
+        /* Checked before anything is stored, so a wrong stamp leaves no stray logo file behind. */
+        byte[] newStamp = stamp != null && !stamp.isEmpty() ? readStamp(stamp) : null;
         if (logo != null && !logo.isEmpty()) {
             header.setLogoFile(store(logo));
         } else if (form.isRemoveLogo()) {
             header.setLogoFile(null);
         }
+        if (newStamp != null) {
+            header.setStampFile(storeStamp(newStamp));
+        } else if (form.isRemoveStamp()) {
+            header.setStampFile(null);
+        }
         headers.save(header);
-        if (oldLogo != null && !oldLogo.equals(header.getLogoFile())) {
-            existing(oldLogo).ifPresent(path -> {
+        deleteReplaced(oldLogo, header.getLogoFile());
+        deleteReplaced(oldStamp, header.getStampFile());
+    }
+
+    private void deleteReplaced(String old, String current) {
+        if (old != null && !old.equals(current)) {
+            existing(old).ifPresent(path -> {
                 try {
                     Files.delete(path);
                 } catch (IOException e) {
-                    log.warn("Could not delete old report logo {}: {}", oldLogo, e.getMessage());
+                    log.warn("Could not delete old report picture {}: {}", old, e.getMessage());
                 }
             });
+        }
+    }
+
+    /** The stamp must really be a PNG picture; its name and declared type are not trusted. */
+    private static byte[] readStamp(MultipartFile stamp) {
+        String problem = "The principal stamp must be a PNG picture of at most 1 MB and 2000 x 2000 pixels.";
+        if (stamp.getSize() > MAX_STAMP_BYTES) {
+            throw new IllegalArgumentException(problem);
+        }
+        try {
+            byte[] bytes = stamp.getBytes();
+            try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+                Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+                if (!readers.hasNext()) {
+                    throw new IllegalArgumentException(problem);
+                }
+                ImageReader reader = readers.next();
+                try {
+                    reader.setInput(in);
+                    /* The size is read from the header first, so a huge picture is never decoded. */
+                    if (!"png".equalsIgnoreCase(reader.getFormatName())
+                            || reader.getWidth(0) > 2000 || reader.getHeight(0) > 2000) {
+                        throw new IllegalArgumentException(problem);
+                    }
+                    reader.read(0);
+                } finally {
+                    reader.dispose();
+                }
+            }
+            return bytes;
+        } catch (IOException e) {
+            throw new IllegalArgumentException(problem);
+        }
+    }
+
+    private String storeStamp(byte[] bytes) {
+        String name = "stamp-" + UUID.randomUUID() + ".png";
+        try {
+            Path folder = Paths.get(logoFolder).toAbsolutePath().normalize();
+            Files.createDirectories(folder);
+            Files.write(folder.resolve(name), bytes);
+            return name;
+        } catch (IOException e) {
+            log.error("Could not save the principal stamp", e);
+            throw new IllegalArgumentException("Could not save the stamp file.");
         }
     }
 

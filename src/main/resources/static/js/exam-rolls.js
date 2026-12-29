@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var label = h('span.small', {}, r.eligible ? 'Yes' : 'No');
     var tr = h('tr' + (r.eligible ? '' : '.xs-stopped'), {},
         h('td.xs-roll', {}, numbered ? r.rollNo : '\u2014'),
-        h('td', {}, h('strong', {}, r.name), h('div.small.text-muted', {}, r.fatherName),
+        h('td', {}, XS.student(r.studentId, r.name, r.fatherName, r.photo),
             r.left ? h('span.badge.bg-warning.text-dark', {}, 'No longer in this grade') : null),
         h('td', {}, r.section),
         h('td', {}, r.srNo),

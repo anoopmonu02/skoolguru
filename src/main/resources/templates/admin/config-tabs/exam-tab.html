@@ -60,11 +60,7 @@
           <input class="form-control" id="ex_sign3" name="signLabels" maxlength="50" th:value="${#lists.size(examSettings.signLabels) > 3 ? examSettings.signLabels[3] : ''}">
         </div>
         <div class="col-md-12">
-          <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" id="ex_principalStamp" name="principalStamp" value="true" th:checked="${examSettings.principalStamp}">
-            <label class="form-check-label" for="ex_principalStamp">Print the principal stamp</label>
-          </div>
-          <div class="form-text">Leave a signature box blank to print fewer signatures.</div>
+          <div class="form-text">Leave a signature box blank to print fewer signatures. The principal stamp is uploaded on the General tab, under School profile.</div>
         </div>
         </div></div>
       </div>

@@ -447,6 +447,11 @@ public class RoleInitializer {
                     "EXAM_ROLL_NUMBERS",
                     "Give exam roll numbers and mark who may sit the exam");
 
+            seed(screenRepo, "Examination", "Marks Entry",
+                    "EXAM_MARKS",
+                    "Enter, upload and submit exam marks");
+            seed(screenRepo, "Examination", "Result Processing", "EXAM_RESULTS", "Work out totals, pass/fail, grades, division and rank");
+
             seed(screenRepo, "Examination", "Exam Timetable Print",
                     "EXAM_REPORT_TIMETABLE",
                     "Print the exam timetable and write its notes");
@@ -470,6 +475,22 @@ public class RoleInitializer {
             seed(screenRepo, "Examination", "Award Blanks",
                     "EXAM_REPORT_AWARD_BLANK",
                     "Print blank marks sheets");
+
+            seed(screenRepo, "Examination", "Report Cards",
+                    "EXAM_REPORT_CARD",
+                    "Print students' report cards");
+
+            seed(screenRepo, "Examination", "Mark Sheets",
+                    "EXAM_REPORT_MARK_SHEET",
+                    "Print entered marks question by question");
+
+            seed(screenRepo, "Examination", "Tabulation Register",
+                    "EXAM_REPORT_TABULATION",
+                    "Print the tabulation register");
+
+            seed(screenRepo, "Examination", "Result Analysis",
+                    "EXAM_REPORT_ANALYSIS",
+                    "Print pass percentage, subject-wise figures and toppers");
 
             // ════════════════════════════════════════════════════════════════
             // MODULE: ADMIN — Admin Configuration

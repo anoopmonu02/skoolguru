@@ -24,7 +24,6 @@ public class ExamSettingsService {
     private static final String ATTENDANCE_MODE = "EXAM_ATTENDANCE_MODE_";
     private static final String ATTENDANCE_MONTHS = "EXAM_ATTENDANCE_MONTHS_";
     private static final String SIGN_LABELS = "EXAM_SIGN_LABELS_";
-    private static final String PRINCIPAL_STAMP = "EXAM_PRINCIPAL_STAMP_";
     private static final String LOCAL_LABEL = "EXAM_LOCAL_LABEL_";
     private static final String RANK_TOP_N = "EXAM_RANK_TOP_N_";
     private static final String PASS_PERCENT = "EXAM_DEFAULT_PASS_PERCENT_";
@@ -62,7 +61,6 @@ public class ExamSettingsService {
         if (!labels.isEmpty()) {
             s.setSignLabels(new ArrayList<>(Arrays.asList(labels.split("\\|"))));
         }
-        s.setPrincipalStamp("true".equals(read(PRINCIPAL_STAMP + schoolId, "false")));
         s.setLocalLabel(read(LOCAL_LABEL + schoolId, s.getLocalLabel()));
         s.setRankTopN(read(RANK_TOP_N + schoolId, s.getRankTopN()));
         s.setPassPercent(read(PASS_PERCENT + schoolId, s.getPassPercent()));
@@ -112,7 +110,6 @@ public class ExamSettingsService {
         write(ATTENDANCE_MODE + schoolId, mode, schoolId);
         write(ATTENDANCE_MONTHS + schoolId, from.isEmpty() ? null : from + "-" + to, schoolId);
         write(SIGN_LABELS + schoolId, String.join("|", labels), schoolId);
-        write(PRINCIPAL_STAMP + schoolId, String.valueOf(s.isPrincipalStamp()), schoolId);
         write(LOCAL_LABEL + schoolId, localLabel, schoolId);
         write(RANK_TOP_N + schoolId, String.valueOf(rankTopN), schoolId);
         write(PASS_PERCENT + schoolId, pass.stripTrailingZeros().toPlainString(), schoolId);

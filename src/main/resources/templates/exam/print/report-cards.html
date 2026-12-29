@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Report Cards - ' + ${gradeName}">Report Cards</title>
+  <link rel="stylesheet" th:href="@{/css/components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${#lists.size(report.cards())} + ' report cards · ' + ${gradeName} + ' · ' + ${mediumName} + ' medium · one page each'"></p>
+    <p class="warn" th:each="w : ${report.warnings()}" th:text="${w}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet rc" th:each="c : ${report.cards()}">
+  <div class="rc-frame">
+    <div class="rc-head">
+      <img th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
+      <div>
+        <div class="rc-school" th:text="${headerView.name()}"></div>
+        <div th:if="${!#strings.isEmpty(headerView.subLine())}" th:text="${headerView.subLine()}"></div>
+        <div th:if="${!#strings.isEmpty(headerView.address())}" th:text="${headerView.address()}"></div>
+      </div>
+      <span class="rc-space" th:if="${headerView.hasLogo()}"></span>
+    </div>
+    <div class="rc-banner" th:text="'Report Card · ' + ${examName} + ' · ' + ${sessionName}"></div>
+
+    <table class="rc-student">
+      <tr><th>Student's Name</th><td th:text="${#strings.toUpperCase(c.name())}"></td><th>Roll No</th><td th:text="${c.rollNo()}"></td></tr>
+      <tr><th>Father's Name</th><td th:text="${#strings.toUpperCase(c.fatherName())}"></td><th>S.R. No</th><td th:text="${c.srNo()}"></td></tr>
+      <tr><th>Grade &amp; Section</th><td th:text="${grade} + ' - ' + ${c.section()}"></td><th>Medium</th><td th:text="${mediumName}"></td></tr>
+    </table>
+
+    <table class="grid rc-marks">
+      <thead>
+      <tr>
+        <th class="rc-subject">Subject</th>
+        <th th:each="p : ${report.papers()}" th:text="${p}"></th>
+        <th>Max. Marks</th>
+        <th>Marks Obtained</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="l : ${c.lines()}">
+        <td class="rc-subject" th:text="${l.subject()} + (${l.counted()} ? '' : ' *')"></td>
+        <td th:each="p : ${l.papers()}" th:text="${p}"></td>
+        <td th:text="${l.max()}"></td>
+        <td th:classappend="${l.failed()} ? 'rc-fail' : ''" th:text="${l.obtained()} + (${l.failed()} ? '  F' : '')"></td>
+      </tr>
+      <tr class="rc-total">
+        <td class="rc-subject" th:attr="colspan=${1 + #lists.size(report.papers())}">Grand Total</td>
+        <td th:text="${c.maxTotal()}"></td>
+        <td th:text="${c.total()}"></td>
+      </tr>
+      </tbody>
+    </table>
+    <div class="rc-small" th:if="${report.someNotCounted()}">* Not added to the grand total.</div>
+
+    <table class="grid rc-grades" th:if="${!#lists.isEmpty(c.grades())}">
+      <tr><th class="rc-subject">Graded Subject</th><th th:each="g : ${c.grades()}" th:text="${g.subject()}"></th></tr>
+      <tr><td class="rc-subject">Grade</td><td th:each="g : ${c.grades()}" th:text="${g.grade()}"></td></tr>
+    </table>
+
+    <div class="rc-result">
+      <div><span>Percentage</span><b th:text="${c.percent()} + '%'"></b></div>
+      <div><span>Result</span><b th:text="${c.result()}"></b></div>
+      <div th:if="${c.division() != null}"><span>Division</span><b th:text="${c.division()}"></b></div>
+      <div th:if="${c.rank() != null}"><span>Rank</span><b th:text="${c.rank()}"></b></div>
+    </div>
+
+    <th:block th:if="${c.attendance() != null}">
+      <table class="grid rc-att" th:if="${report.attendanceMode() == 'MONTHLY'}">
+        <tr><th class="rc-subject">Attendance</th><th th:each="m : ${c.attendance().months()}" th:text="${m.name()}"></th><th>Total</th></tr>
+        <tr><td class="rc-subject">Working days</td><td th:each="m : ${c.attendance().months()}" th:text="${m.working()}"></td><td th:text="${c.attendance().working()}"></td></tr>
+        <tr><td class="rc-subject">Days present</td><td th:each="m : ${c.attendance().months()}" th:text="${m.present()}"></td><td th:text="${c.attendance().present()}"></td></tr>
+      </table>
+      <div class="rc-line" th:if="${report.attendanceMode() == 'TOTAL'}" th:text="'Attendance: ' + ${c.attendance().present()} + ' days present of ' + ${c.attendance().working()} + ' working days'"></div>
+      <div class="rc-line" th:if="${report.attendanceMode() == 'PERCENT'}" th:text="'Attendance: ' + ${#strings.isEmpty(c.attendance().percent()) ? '—' : c.attendance().percent()}"></div>
+    </th:block>
+
+    <div class="rc-note" th:if="${!#strings.isEmpty(note)}" th:text="${note}"></div>
+
+    <div class="rc-foot">
+      <div class="rc-line" th:if="${resultDate != null}" th:text="'Result date: ' + ${#temporals.format(resultDate, 'dd-MM-yyyy')}"></div>
+      <div class="rc-signs">
+        <span th:each="label, box : ${signLabels}">
+          <img class="rc-stamp" th:if="${box.index == stampAt}" th:src="@{/exam/print-stamp}" alt=""><th:block th:text="${label}"></th:block>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

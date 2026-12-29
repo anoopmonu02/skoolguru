@@ -93,6 +93,7 @@ public class AppConfigController {
             model.addAttribute("schoolProfile", printHeaderService.form(school.getId()));
             model.addAttribute("schoolProfilePreview", printHeaderService.view(school.getId(), false));
             model.addAttribute("schoolProfileOwnLogo", printHeaderService.hasOwnLogo(school.getId()));
+            model.addAttribute("schoolProfileHasStamp", printHeaderService.stamp(school.getId()).isPresent());
         }
 
         // General tab - receipt prefix for this branch (school from session only).

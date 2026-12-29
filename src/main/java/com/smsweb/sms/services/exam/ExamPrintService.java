@@ -288,10 +288,19 @@ public class ExamPrintService {
 
     /* ── Attendance sheets ───────────────────────────────────────────────── */
 
+    /** Date columns that fit beside the student columns on A4, upright and sideways. */
+    private static final int PORTRAIT_DATES = 10;
+    private static final int LANDSCAPE_DATES = 15;
+
     public record Sheet(String section, List<RollNumberService.Row> students) {
     }
 
-    public record Attendance(List<Sheet> sheets, List<String> dates, boolean hasTimetable) {
+    /** One table to print: a section with the dates that fit on its page. */
+    public record Register(String section, List<RollNumberService.Row> students, List<String> dates, int part,
+                           int parts) {
+    }
+
+    public record Attendance(List<Register> sheets, int sections, boolean landscape, boolean hasTimetable) {
     }
 
     public Attendance attendance(School school, AcademicYear year, ExamDetails exam, Long gradeId, Long mediumId,
@@ -301,10 +310,20 @@ public class ExamPrintService {
                 .stream().map(ExamTimetableEntry::getExamDate).distinct().map(DAY_MONTH::format).toList());
         boolean hasTimetable = !dates.isEmpty();
         if (!hasTimetable) {
-            dates.addAll(Collections.nCopies(8, ""));
+            dates.addAll(Collections.nCopies(PORTRAIT_DATES, ""));
         }
-        List<Sheet> sheets = bySection(students(school, year, exam, gradeId, mediumId, section));
-        return new Attendance(sheets, dates, hasTimetable);
+        /* The page turns sideways for more dates; past that the dates continue on further sheets. */
+        boolean landscape = dates.size() > PORTRAIT_DATES;
+        int parts = (dates.size() + LANDSCAPE_DATES - 1) / LANDSCAPE_DATES;
+        List<Sheet> sections = bySection(students(school, year, exam, gradeId, mediumId, section));
+        List<Register> sheets = new ArrayList<>();
+        for (Sheet sheet : sections) {
+            for (int part = 0; part < parts; part++) {
+                sheets.add(new Register(sheet.section(), sheet.students(), dates.subList(part * LANDSCAPE_DATES,
+                        Math.min((part + 1) * LANDSCAPE_DATES, dates.size())), part + 1, parts));
+            }
+        }
+        return new Attendance(sheets, sections.size(), landscape, hasTimetable);
     }
 
     private static List<Sheet> bySection(List<RollNumberService.Row> students) {

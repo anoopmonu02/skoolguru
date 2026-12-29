@@ -52,6 +52,11 @@ public class HolidayService {
         }
     }
 
+    public boolean belongsToSchool(Long id, com.smsweb.sms.models.admin.School school){
+        return school != null && holidayRepository.findById(id)
+                .map(r -> r.getSchool() != null && r.getSchool().getId().equals(school.getId())).orElse(false);
+    }
+
     public String delete(Long id){
         log.info("Inside delete");
         try{

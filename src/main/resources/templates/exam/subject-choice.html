@@ -11,7 +11,7 @@
   <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
   <div class="container-fluid px-3">
     <div class="row mt-2">
-      <div class="col-xl-10 offset-xl-1">
+      <div class="col-12">
         <div class="page-header page-header-row">
           <div>
             <h1 class="page-header-title">Optional Subject Choice</h1>
@@ -37,7 +37,7 @@
         </form>
 
         <div th:if="${hasBranch and gradeId != null and mediumId != null}">
-          <div id="scApp" class="xs-app" th:attr="data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/choices}">
+          <div id="scApp" class="xs-app" th:attr="data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/choices},data-photos=@{/student/images/}">
             <div class="xs-loading"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
           </div>
           <div class="d-none" id="xsAccess"><span sms:access="EXAM_SUBJECT_CHOICE:EDIT" data-can="edit"></span></div>

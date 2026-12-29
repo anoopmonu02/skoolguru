@@ -15,7 +15,6 @@ public class ExamSettings {
     private String attendanceFrom = "";
     private String attendanceTo = "";
     private List<String> signLabels = new ArrayList<>(List.of("Guardian", "Class Teacher", "Principal"));
-    private boolean principalStamp;
     private String localLabel = "Hindi Name";
     private String rankTopN = "10";
     private String passPercent = "33";

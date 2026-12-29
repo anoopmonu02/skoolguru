@@ -215,7 +215,14 @@ public class EmployeeController extends BaseController {
         SimpleDateFormat sf = new SimpleDateFormat(FORMAT_PREFIX);
         String fileNameOrSchoolCode = sf.format(new Date());
         try{
-            School school = schoolService.getSchoolById(employee.getSchool().getId()).get();
+            School school = isSuperAdminLoggedIn()
+                    ? schoolService.getSchoolById(employee.getSchool().getId()).get()
+                    : (School) model.getAttribute("school");
+            if (existingEmployee != null && !ofMyBranch(existingEmployee, model)) {
+                throw new IllegalStateException("You do not have access to that employee.");
+            }
+            // The record to change is decided by the uuid above, never by a posted id.
+            employee.setId(existingEmployee == null ? null : existingEmployee.getId());
             employee.setSchool(school);
             /*if(existingEmployee!=null){
                 employee.setUpdatedBy(userService.getLoggedInUser().getUsername());
@@ -256,14 +263,14 @@ public class EmployeeController extends BaseController {
         log.info("Inside editEmployeeForm");
         try {
             Optional<Employee> employeeOptional = employeeService.getEmployeeByUUID(uuid);
-            if (employeeOptional.isEmpty()) {
+            if (employeeOptional.isEmpty() || !ofMyBranch(employeeOptional.get(), model)) {
                 School school = (School)model.getAttribute("school");
                 redirectAttributes.addFlashAttribute("error", "Employee not found");
                 List<Employee> employees = employeeService.getAllActiveEmployees(school.getId());
                 model.addAttribute("employees", employees);
                 model.addAttribute("hasEmployee", !employees.isEmpty());
                 model.addAttribute("page", "datatable");
-                return "redirect:/employee/employee";
+                return "redirect:/employee/employee-list";
             }
             Employee employee = employeeOptional.get();
             model.addAttribute("employee", employee);
@@ -271,7 +278,7 @@ public class EmployeeController extends BaseController {
         } catch (Exception e) {
             log.error("Error fetching employee", e);
             redirectAttributes.addFlashAttribute("error", "An error occurred while fetching the employee.");
-            return "redirect:/employee/employee";
+            return "redirect:/employee/employee-list";
         }
     }
 
@@ -294,7 +301,7 @@ public class EmployeeController extends BaseController {
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')")
     @PostMapping("/{uuid}/reset-password")
     @ResponseBody
-    public ResponseEntity<?> resetPassword(@PathVariable("uuid") UUID uuid, @RequestBody Map<String, String> payload) {
+    public ResponseEntity<?> resetPassword(@PathVariable("uuid") UUID uuid, @RequestBody Map<String, String> payload, Model model) {
         log.info("Inside employee reset password - uuid={}", uuid);
         try {
             String newPassword = payload != null ? payload.get("newPassword") : null;
@@ -302,7 +309,7 @@ public class EmployeeController extends BaseController {
                 return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 6 characters."));
             }
             Employee employee = employeeService.getEmployeeByUUID(uuid).orElse(null);
-            if (employee == null) {
+            if (employee == null || !ofMyBranch(employee, model)) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Employee not found."));
             }
             // Self-reset is blocked server-side too (the button is already hidden for
@@ -381,8 +388,13 @@ public class EmployeeController extends BaseController {
     // same fix applied to StudentController#deleteStudent alongside this one.
     @CheckAccess(screen = "EMPLOYEE", type = AccessType.DELETE)
     @PostMapping("/employee-delete/{uuid}")
-    public String deleteEmployee(@PathVariable("uuid") UUID uuid, RedirectAttributes redirectAttributes){
+    public String deleteEmployee(@PathVariable("uuid") UUID uuid, Model model, RedirectAttributes redirectAttributes){
         log.info("Inside deleteEmployee");
+        Employee target = employeeService.getEmployeeByUUID(uuid).orElse(null);
+        if (target == null || !ofMyBranch(target, model)) {
+            redirectAttributes.addFlashAttribute("error", "Employee not found");
+            return "redirect:/employee/employee-list";
+        }
         String msg = employeeService.deleteEmployee(uuid);
         if(msg.contains("success")){
             redirectAttributes.addFlashAttribute("success", msg.split("#####")[1]);
@@ -390,6 +402,13 @@ public class EmployeeController extends BaseController {
             redirectAttributes.addFlashAttribute("error", msg.split("#####")[1]);
         }
         return "redirect:/employee/employee-list";
+    }
+
+    /** Super admin works with every branch; everyone else only with their own. */
+    private boolean ofMyBranch(Employee employee, Model model) {
+        School school = (School) model.getAttribute("school");
+        return isSuperAdminLoggedIn() || (school != null && employee.getSchool() != null
+                && employee.getSchool().getId().equals(school.getId()));
     }
 
 }

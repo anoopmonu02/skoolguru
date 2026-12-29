@@ -19,7 +19,7 @@ import java.util.*;
 public class RollNumberService {
 
     public record Row(Long studentId, Integer rollNo, String name, String fatherName, String section, String srNo,
-                      boolean eligible, String note, boolean left) {
+                      boolean eligible, String note, boolean left, String photo) {
     }
 
     /** rows are numbered students; waiting are those of the grade without a number yet. */
@@ -207,6 +207,7 @@ public class RollNumberService {
         return new Row(a.getId(), e == null ? null : e.getRollNo(), StudentOrder.name(a),
                 a.getStudent() == null ? "" : StudentOrder.text(a.getStudent().getFatherName()),
                 StudentOrder.section(a), StudentOrder.text(a.getClassSrNo()),
-                e == null || e.isEligible(), e == null ? null : e.getEligibilityNote(), left);
+                e == null || e.isEligible(), e == null ? null : e.getEligibilityNote(), left,
+                a.getStudent() == null ? null : a.getStudent().getPic());
     }
 }

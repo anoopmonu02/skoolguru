@@ -26,7 +26,7 @@ public class SubjectChoiceService {
     }
 
     public record StudentRow(Long id, String name, String fatherName, String section, String srNo,
-                             Map<String, List<Long>> choices) {
+                             Map<String, List<Long>> choices, String photo) {
     }
 
     public record Screen(List<Group> groups, List<StudentRow> students) {
@@ -67,7 +67,7 @@ public class SubjectChoiceService {
         }
         List<StudentRow> rows = students.stream().map(a -> new StudentRow(a.getId(), StudentOrder.name(a),
                 StudentOrder.text(a.getStudent().getFatherName()), StudentOrder.section(a),
-                StudentOrder.text(a.getClassSrNo()), chosen.getOrDefault(a.getId(), Map.of()))).toList();
+                StudentOrder.text(a.getClassSrNo()), chosen.getOrDefault(a.getId(), Map.of()), a.getStudent().getPic())).toList();
         return new Screen(groups, rows);
     }
 

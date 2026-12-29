@@ -24,4 +24,5 @@ public class PrintHeader extends ExamEntity {
     private String email;
     private String website;
     private String logoFile;
+    private String stampFile;
 }

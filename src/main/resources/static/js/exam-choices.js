@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function rows() {
     bodyEl.replaceChildren.apply(bodyEl, shown().map(function (s) {
       return h('tr', {},
-          h('td', {}, h('strong', {}, s.name), h('div.small.text-muted', {}, s.fatherName)),
+          h('td', {}, XS.student(s.id, s.name, s.fatherName, s.photo)),
           h('td', {}, s.section),
           h('td', {}, s.srNo),
           data.groups.map(function (g) {
